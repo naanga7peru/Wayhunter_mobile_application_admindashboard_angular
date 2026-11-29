@@ -106,7 +106,7 @@ export class DashboardPage {
     const overview: AdminDashboardOverview | null | undefined = this.liveOverview();
     return [
       { label: 'Active verified accounts', value: overview?.activeVerifiedAccounts, loading: overview === undefined },
-      { label: 'Active trips', value: overview?.activeTrips, loading: overview === undefined },
+      { label: 'Trip plans today (UTC)', value: overview?.activeTrips, loading: overview === undefined },
       { label: 'Pending Hunter reviews', ...this.currentCount(this.hunterReviews(), 'hunter.verification.read') },
       { label: 'Pending game creation reviews', ...this.currentCount(this.gameReviews(), 'games.creation-queue.read') },
       { label: 'Pending voucher requests', ...this.currentCount(this.voucherRequests(), 'coins.reports.read') },
