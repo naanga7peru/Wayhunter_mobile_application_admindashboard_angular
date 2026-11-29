@@ -92,7 +92,20 @@
         @if (currentSession?.(); as session) {
           <dl class="data-list">
             <div><dt>Current browser session expires</dt><dd>{{ session.expiresAtUtc | date:'medium':'UTC' }} UTC</dd></div>
+          <div><dt>Scoped permissions for this browser session</dt><dd>{{ session.permissions.length }}</dd></div>
           </dl>
+        <div aria-labelledby="current-permissions-title">
+          <h4 id="current-permissions-title">Current browser permissions</h4>
+          @if (session.permissions.length > 0) {
+            <ul>
+              @for (permission of session.permissions; track permission) {
+                <li><code>{{ permission }}</code></li>
+              }
+            </ul>
+          } @else {
+            <p>No scoped browser permissions currently granted.</p>
+          }
+        </div>
         }
         <p id="sessions-status" role="status">{{ resourceMessages[sessionsState] }} A protected Admin session listing is not available.</p>
         <div class="table-scroll" role="region" aria-label="Admin sessions table" tabindex="0">
