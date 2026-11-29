@@ -14,7 +14,7 @@
       border: 1px solid var(--line); border-radius: var(--radius-panel);
       background: var(--glass); box-shadow: var(--panel-shadow); backdrop-filter: var(--panel-backdrop, blur(12px));
     }
-    h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+    h2 { margin: 0 0 1rem; font: 400 1.25rem/1.2 var(--heading-font); }
   `,
 })
 export class UiCard {

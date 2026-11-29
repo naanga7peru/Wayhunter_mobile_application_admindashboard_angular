@@ -2,7 +2,7 @@
 .advertisements { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1rem, 2vw, 1.65rem); }
 .intro {
   padding: clamp(1rem, 4vw, 2.25rem); border: 1px solid var(--line); border-radius: var(--radius-panel);
-  background: radial-gradient(ellipse at 85% 0%, #dce8ff, transparent 72%), var(--glass);
+  background: radial-gradient(ellipse at 85% 0%, var(--wash), transparent 72%), var(--glass);
   box-shadow: var(--panel-shadow);
 }
 .badges { display: flex; flex-wrap: wrap; gap: .45rem; }

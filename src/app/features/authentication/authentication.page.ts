@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
 
 @Component({
   standalone: true,
@@ -6,10 +8,12 @@ import { Component } from '@angular/core';
   template: `
     <section class="pane" aria-labelledby="authentication-title">
       <h2 id="authentication-title">Admin Authentication</h2>
-      <p>Admin sign-in is unavailable until the server can verify Admin sessions and permissions.</p>
+      @if (!verifiedSession()) {
+        <p>Admin session verification is unavailable.</p>
+      }
       <dl>
-        <div><dt>Sign-in and account recovery</dt><dd>Unavailable</dd></div>
-        <div><dt>Session and permission verification</dt><dd>Unavailable</dd></div>
+        <div><dt>Account recovery</dt><dd>Unavailable</dd></div>
+        <div><dt>Admin session</dt><dd>{{ verifiedSession() ? 'Verified by the Backend' : 'Unavailable' }}</dd></div>
         <div><dt>Sign-in audit history</dt><dd>Unavailable</dd></div>
       </dl>
     </section>
@@ -20,4 +24,10 @@ import { Component } from '@angular/core';
     dd { margin: 0; color: var(--muted); }
   `,
 })
-export class AdminAuthenticationPage {}
+export class AdminAuthenticationPage {
+  private readonly auth = inject(AdminBrowserAuthService);
+  private readonly authenticatedWorkspace = inject(ActivatedRoute, { optional: true })?.parent?.routeConfig?.path === 'admin';
+  protected verifiedSession(): boolean {
+    return this.authenticatedWorkspace && this.auth.session() !== null;
+  }
+}

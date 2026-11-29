@@ -1,4 +1,71 @@
-﻿<div class="advertisements">
+<div class="advertisements">
+@if (authenticatedWorkspace) {
+  <header class="intro"><h2>Advertisements Management</h2>
+    <button whButton variant="outline" (click)="refreshInventory.next()" [disabled]="inventory?.()?.kind === 'loading'">Refresh inventory</button>
+  </header>
+  @if (canCreateDraft()) {
+    <wh-card heading="Create advertisement draft">
+      <form #draftForm (submit)="$event.preventDefault(); submitDraft(draftForm)">
+        <fieldset [disabled]="savingDraft()">
+          <label for="draft-ad-title">Title</label>
+          <input id="draft-ad-title" name="title" required maxlength="200">
+          <label for="draft-ad-image">Image URL</label>
+          <input id="draft-ad-image" name="imageUrl" type="url" required maxlength="2048">
+          <label for="draft-ad-destination">Destination URL</label>
+          <input id="draft-ad-destination" name="destinationUrl" type="url" maxlength="2048">
+          <label for="draft-ad-start">Start (UTC)</label>
+          <input id="draft-ad-start" name="startAtUtc" required placeholder="2026-12-01T09:00:00Z">
+          <label for="draft-ad-end">End (UTC)</label>
+          <input id="draft-ad-end" name="endAtUtc" required placeholder="2026-12-01T12:00:00Z">
+          <label for="draft-ad-placement">Placement</label>
+          <select id="draft-ad-placement" name="placement"><option value="1">Home banner</option><option value="2">Sponsored place</option></select>
+          <button whButton type="submit">{{ savingDraft() ? 'Creating draft…' : 'Create draft' }}</button>
+        </fieldset>
+      </form>
+    </wh-card>
+  }
+  @if (draftMessage()) { <p role="status">{{ draftMessage() }}</p> }
+  @if (statusMessage()) { <p role="status">{{ statusMessage() }}</p> }
+  <wh-card heading="Advertisement inventory">
+    @let live = inventory?.();
+    @switch (live?.kind) {
+      @case ('loading') { <wh-loading-state message="Loading advertisement inventory…" /> }
+      @case ('denied') { <p role="status">Access denied. The M7 policy owner must approve browser access.</p> }
+      @case ('unavailable') { <p role="status">Advertisement inventory is unavailable.</p> }
+      @case ('error') { <wh-error-state message="Advertisement inventory could not be loaded." /> }
+      @case ('ready') {
+        @if (live.data.length) {
+          <table>
+            <caption>Advertisements</caption>
+            <thead><tr><th scope="col">Title</th><th scope="col">Starts (UTC)</th><th scope="col">Ends (UTC)</th><th scope="col">Status</th>
+              @if (canChangeStatus()) { <th scope="col">Actions</th> }
+            </tr></thead>
+            <tbody>
+              @for (row of live.data; track row.id) {
+                <tr><th scope="row">{{ row.title }}</th><td>{{ row.startAtUtc | date:'medium':'UTC' }}</td>
+                  <td>{{ row.endAtUtc | date:'medium':'UTC' }}</td><td>{{ liveStatusLabels[row.status] }}</td>
+                  @if (canChangeStatus()) {
+                    <td>
+                      @if (row.status === 0 || row.status === 2) {
+                        <button whButton variant="outline" [disabled]="changingStatus()" (click)="changeLiveStatus(row, 1)">Activate</button>
+                      }
+                      @if (row.status === 1) {
+                        <button whButton variant="outline" [disabled]="changingStatus()" (click)="changeLiveStatus(row, 2)">Pause</button>
+                      }
+                      @if (row.status !== 3) {
+                        <button whButton variant="outline" [disabled]="changingStatus()" (click)="changeLiveStatus(row, 3)">Archive</button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else { <wh-empty-state message="No advertisements were returned." /> }
+      }
+    }
+  </wh-card>
+} @else {
   <header class="intro">
     <div class="badges"><wh-status-badge label="ADM-05 / M7" /><wh-status-badge tone="warning" label="Demo data" /></div>
     <h2>Advertisements Management</h2>
@@ -189,4 +256,5 @@
       <wh-data-table caption="Illustrative advertisement events" [rows]="sample.history" [columns]="auditColumns" [rowKey]="auditKey" />
     </wh-card>
   }
+}
 </div>

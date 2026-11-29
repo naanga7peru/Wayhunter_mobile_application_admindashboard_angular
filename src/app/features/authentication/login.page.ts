@@ -1,10 +1,13 @@
-import { Component, isDevMode } from '@angular/core';
-import { RouterLink } from '@angular/router';
+﻿import { Component, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { LoginScorpion } from './login-scorpion';
+import { AdminAuthResult, AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
 
 @Component({
   standalone: true,
   selector: 'wayhunter-login-page',
-  imports: [RouterLink],
+  imports: [ReactiveFormsModule, LoginScorpion],
   template: `
     <main class="login-screen">
           <svg class="luxury-background" viewBox="0 0 1600 1000" preserveAspectRatio="none"
@@ -32,11 +35,11 @@ import { RouterLink } from '@angular/router';
                 x1="0" y1="0" x2="210" y2="0" spreadMethod="repeat" gradientTransform="skewX(-18)">
                 <stop stop-color="#9b5917" stop-opacity="0" />
                 <stop offset=".24" stop-color="#864707" stop-opacity=".36" />
-                <stop offset=".47" stop-color="#f5b347" stop-opacity=".16" />
-                <stop offset=".59" stop-color="#ffdc83" stop-opacity=".56" />
+                <stop offset=".47" stop-color="#D69C32" stop-opacity=".16" />
+                <stop offset=".59" stop-color="#F3D48D" stop-opacity=".56" />
                 <stop offset=".64" stop-color="#fff8df" stop-opacity=".88" />
                 <stop offset=".69" stop-color="#ffdf92" stop-opacity=".55" />
-                <stop offset=".76" stop-color="#bc761b" stop-opacity=".25" />
+                <stop offset=".76" stop-color="#B57916" stop-opacity=".25" />
                 <stop offset=".84" stop-color="#fff1b8" stop-opacity=".32" />
                 <stop offset="1" stop-color="#9b5917" stop-opacity="0" />
               </linearGradient>
@@ -56,7 +59,7 @@ import { RouterLink } from '@angular/router';
             <use class="corner-ribbon" href="#adm01-lower-shape" />
             <g clip-path="url(#adm01-lower-clip)">
               <path class="liquid-ridge" d="M1600 760C1461 797 1405 860 1315 907S1170 947 1070 960" />
-              <rect class="liquid-flow liquid-flow--lower" x="794" y="678" width="806" height="292" />
+              <rect class="liquid-flow liquid-flow--lower" x="794" y="678" width="1016" height="292" />
             </g>
             <g class="gold-wires">
               <path id="adm01-wire-0" pathLength="100" d="M0 337C178 39 374 167 603 0" />
@@ -85,6 +88,7 @@ import { RouterLink } from '@angular/router';
               <use class="line-reflection" href="#adm01-wire-11" />
             </g>
           </svg>
+      <wh-login-scorpion aria-hidden="true" />
       <div class="login-card">
         <div class="welcome-panel" aria-hidden="true">
           <div class="glass">
@@ -99,54 +103,50 @@ import { RouterLink } from '@angular/router';
             </svg>
           </div>
           <div class="welcome-copy">
-            <svg class="brand-mark" viewBox="0 0 254 185" focusable="false">
-              <path fill="#082353" d="M23 66H64Q68 66 71 72L110 155L90 181 49 90Q43 74 23 66ZM92 66H133Q138 66 142 73L159 104 129 125 114 91Q105 74 92 66ZM174 66H211L153 182 136 145 160 126 179 88Q182 74 174 66Z" />
-              <path fill="url(#adm01-metal)" d="M46 112C-3 165-4 187 37 174 98 155 172 109 211 71L216 82 226 43 188 62 201 64C156 110 85 152 44 160 20 165 20 147 46 112Z" />
-              <path fill="url(#adm01-metal)" d="M235 5L240 24 257 28 240 33 235 52 230 33 213 28 230 24Z" />
-            </svg>
-            <div class="wordmark">WAYHUNTER</div>
-            <div class="portal-title">Admin portal</div>
+            <img class="brand-mark" src="branding/wayhunter-official-logo.png" width="1405" height="793" alt="" />
             <p class="welcome-title">Welcome<br /> back!</p>
             <div class="welcome-ornament">✦</div>
           </div>
         </div>
         <section class="login-pane" aria-labelledby="sign-in-title">
-          <h1 id="sign-in-title">Wayhunter Admin<br /> Sign In</h1>
-          <div id="sign-in-status" class="notice">
-            <span class="notice-icon" aria-hidden="true">i</span>
-            <div>
-              <strong>Sign-in unavailable</strong>
-              <p>
-                Admin sign-in requires verified server-side session and permission checks. This screen
-                cannot accept credentials yet.
-              </p>
-            </div>
-          </div>
+          <h1 id="sign-in-title">WAYHUNTER ADMIN</h1>
+          <p id="sign-in-status" class="sign-in-status" role="status">@if (!auth.ready() && !submitting()) {
+            <strong>Sign-in unavailable</strong>
+            {{ message() || 'Credential entry is disabled until the server can verify Admin browser sessions.' }}
+          } @else {
+            {{ message() }}
+          }</p>
+          @if (logoutUnconfirmed()) {
+            <button type="button" [disabled]="submitting()" (click)="retrySignOut()">Retry sign-out</button>
+          }
           <form
             aria-labelledby="sign-in-title"
             aria-describedby="sign-in-status"
-            (submit)="$event.preventDefault()"
+            [formGroup]="form"
+            (ngSubmit)="signIn()"
           >
-            <fieldset disabled>
+            <fieldset [disabled]="!auth.ready() || submitting()">
               <label for="admin-email">Email address</label>
               <div class="credential-field">
                 <svg class="field-icon" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M3 5h18v14H3zM3 6l9 7 9-7" />
                 </svg>
-                <input id="admin-email" type="email" autocomplete="off" required />
+                <input id="admin-email" type="email" autocomplete="username" formControlName="email" required />
               </div>
               <label for="admin-password">Password</label>
               <div class="credential-field">
                 <svg class="field-icon" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3" />
                 </svg>
-                <input id="admin-password" type="password" autocomplete="off" required />
+                <input id="admin-password" [type]="visible() ? 'text' : 'password'"
+                  autocomplete="current-password" formControlName="password" required />
                 <button
                   class="password-eye"
                   type="button"
-                  aria-label="Show password"
+                  [attr.aria-label]="visible() ? 'Hide password' : 'Show password'"
+                  [attr.aria-pressed]="visible()"
                   aria-controls="admin-password"
-                  disabled
+                  (click)="visible.set(!visible())"
                 >
                   <svg
                     aria-hidden="true"
@@ -163,12 +163,9 @@ import { RouterLink } from '@angular/router';
                   </svg>
                 </button>
               </div>
-              <button class="sign-in" type="submit">Sign in</button>
+              <button class="sign-in" type="submit" [disabled]="form.invalid || submitting()">{{ submitting() ? 'Signing in…' : 'Login' }}</button>
             </fieldset>
           </form>
-          @if (showPreview) {
-            <a routerLink="/preview">Local development preview</a>
-          }
         </section>
       </div>
     </main>
@@ -176,5 +173,57 @@ import { RouterLink } from '@angular/router';
   styleUrls: ['./login.page.scss', './login-background.scss', './login-motion.scss'],
 })
 export class LoginPage {
-  protected readonly showPreview = isDevMode();
+  protected readonly auth = inject(AdminBrowserAuthService);
+  private readonly router = inject(Router);
+  protected readonly submitting = signal(false);
+  protected readonly visible = signal(false);
+  protected readonly logoutUnconfirmed = signal(Boolean(this.router.currentNavigation()?.extras.state?.['logoutUnconfirmed']));
+  protected readonly message = signal(this.logoutUnconfirmed() ? 'The server could not confirm sign-out.' : '');
+  protected readonly form = new FormGroup({
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(254)] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(1024)] }),
+  });
+
+  constructor() {
+    void this.auth.verify();
+  }
+
+  protected async retrySignOut(): Promise<void> {
+    this.submitting.set(true);
+    try {
+      if (await this.auth.logout()) {
+        this.logoutUnconfirmed.set(false);
+        this.message.set('');
+        await this.auth.verify();
+      }
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  protected async signIn(): Promise<void> {
+    if (!this.auth.ready() || this.form.invalid || this.submitting()) return;
+    this.submitting.set(true);
+    this.message.set('');
+    const { email, password } = this.form.getRawValue();
+    let result: AdminAuthResult;
+    try {
+      result = await this.auth.login(email.trim(), password);
+    } finally {
+      this.form.controls.password.reset();
+      this.visible.set(false);
+      this.submitting.set(false);
+    }
+    if (result === 'signed-in') {
+      await this.router.navigateByUrl('/admin/dashboard', { replaceUrl: true });
+      return;
+    }
+    const messages = {
+      invalid: 'Check your credentials and Administrator access.',
+      unauthorized: 'This session could not be authorized for Administrator access.',
+      throttled: 'Too many sign-in attempts. Try again later.',
+      unavailable: 'The sign-in service is unavailable. Try again later.',
+    };
+    this.message.set(messages[result]);
+  }
 }

@@ -1,0 +1,104 @@
+﻿<wh-card heading="Campaign inventory">
+  @let list = campaigns();
+  @if (list.kind === 'ready') {
+    <p role="status">{{ list.data.totalCount | number }} campaigns in the catalog.</p>
+    <div class="actions">
+      <div>
+        <label for="campaign-search">Search campaigns on this page</label>
+        <input id="campaign-search" type="search" #search [value]="campaignSearch()" (input)="campaignSearch.set(search.value)" />
+      </div>
+      <div>
+        <label for="campaign-status">Filter this page by status</label>
+        <select id="campaign-status" #status [value]="campaignStatus()" (change)="campaignStatus.set(status.value)">
+          <option value="">All statuses</option>
+          @for (label of statuses; track label) { <option [value]="$index">{{ label }}</option> }
+        </select>
+      </div>
+    </div>
+    @if (visibleCampaigns().length) {
+      <div class="table-scroll" role="region" aria-label="Campaign inventory" tabindex="0">
+        <table aria-label="Campaigns">
+          <thead><tr><th scope="col">Type</th><th scope="col">Sponsor</th><th scope="col">Status</th>
+            <th scope="col">Start (UTC)</th><th scope="col">Details</th></tr></thead>
+          <tbody>
+            @for (row of visibleCampaigns(); track row.id) {
+              <tr><th scope="row">{{ types[row.type - 1].label }}</th>
+                <td>{{ sponsorNames().get(row.sponsorId.toLowerCase()) ?? row.sponsorId }}</td>
+                <td><wh-status-badge [label]="statuses[row.status]" [tone]="tones[row.status]" /></td>
+                <td>{{ row.startAtUtc | date:'medium':'UTC' }}</td>
+                <td><button whButton type="button" [attr.aria-pressed]="selection()?.id === row.id"
+                            (click)="selection.set({ id: row.id })">View campaign</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <p role="status">{{ list.data.items.length ? 'No matching campaigns on this page.' : 'No campaigns on this page.' }}</p> }
+    <nav class="actions" aria-label="Campaign pages">
+      <button whButton type="button" [disabled]="list.data.page === 1" (click)="changePage(list.data.page - 1)">Previous</button>
+      <span>Page {{ list.data.page }}</span>
+      <button whButton type="button" [disabled]="!hasNext(list.data)" (click)="changePage(list.data.page + 1)">Next</button>
+    </nav>
+  } @else {
+    <p role="status">{{ messages[list.kind] }}</p>
+  }
+  <div class="actions">
+    <button whButton type="button" variant="outline" (click)="changePage(pageQuery().page)">Refresh campaigns</button>
+    <button whButton type="button" disabled aria-describedby="campaign-write-status">Create draft</button>
+  </div>
+  <p id="campaign-write-status">Browser authorization for campaign and sponsor changes is unavailable.</p>
+</wh-card>
+
+@if (selection(); as selected) {
+  <wh-card heading="Campaign details">
+    @let record = detail();
+    @if (record.kind === 'ready') {
+      @let row = record.data;
+      <dl>
+        <dt>Campaign ID</dt><dd>{{ row.id }}</dd>
+        <dt>Type</dt><dd>{{ types[row.type - 1].label }}</dd>
+        <dt>Status</dt><dd><wh-status-badge [label]="statuses[row.status]" [tone]="tones[row.status]" /></dd>
+        <dt>Sponsor</dt><dd>{{ sponsorNames().get(row.sponsorId.toLowerCase()) ?? row.sponsorId }}</dd>
+        <dt>Content ID</dt><dd>{{ row.contentId }}</dd>
+        <dt>Target district</dt><dd>{{ row.targetDistrict ?? 'All districts' }}</dd>
+        <dt>Budget (Coins)</dt><dd>{{ row.budgetCoins | number }}</dd>
+        <dt>Start (UTC)</dt><dd>{{ row.startAtUtc | date:'medium':'UTC' }}</dd>
+        <dt>End (UTC)</dt><dd>{{ row.endAtUtc | date:'medium':'UTC' }}</dd>
+      </dl>
+      <div class="actions" role="group" aria-label="Campaign actions" aria-describedby="campaign-write-status">
+        <button whButton type="button" disabled>Edit draft</button>
+        <button whButton type="button" disabled>Schedule</button>
+        <button whButton type="button" disabled>Publish</button>
+        <button whButton type="button" disabled>Unpublish</button>
+        <button whButton type="button" disabled>Archive</button>
+        <button whButton type="button" disabled>Delete</button>
+      </div>
+    } @else {
+      <p role="status">{{ record.kind === 'idle' ? messages.loading : messages[record.kind] }}</p>
+      <button whButton type="button" variant="outline" (click)="selection.set({ id: selected.id })">Retry details</button>
+    }
+    <button whButton type="button" variant="outline" (click)="selection.set(null)">Close details</button>
+  </wh-card>
+}
+
+<wh-card heading="Sponsors">
+  @let directory = sponsors();
+  @if (directory.kind === 'ready') {
+    <label for="sponsor-search">Search sponsors</label>
+    <input id="sponsor-search" type="search" #sponsorBox [value]="sponsorSearch()" (input)="sponsorSearch.set(sponsorBox.value)" />
+    @if (visibleSponsors().length) {
+      <ul>
+        @for (sponsor of visibleSponsors(); track sponsor.id) {
+          <li>{{ sponsor.name }}</li>
+        }
+      </ul>
+    } @else { <p role="status">{{ directory.data.length ? 'No matching sponsors.' : 'No sponsors found.' }}</p> }
+  } @else {
+    <p role="status">{{ directory.kind === 'unavailable' ? 'Campaign sponsors unavailable.' : messages[directory.kind] }}</p>
+  }
+  <div class="actions" role="group" aria-label="Sponsor actions" aria-describedby="campaign-write-status">
+    <button whButton type="button" variant="outline" (click)="refreshSponsors()">Refresh sponsors</button>
+    <button whButton type="button" disabled>Create sponsor</button>
+    <button whButton type="button" disabled>Authorize sponsor content</button>
+  </div>
+</wh-card>

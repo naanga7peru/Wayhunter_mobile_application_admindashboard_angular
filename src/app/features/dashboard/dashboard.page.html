@@ -1,4 +1,34 @@
 <div class="dashboard">
+  @if (authenticatedWorkspace) {
+    <header class="intro"><h2 class="intro-title">Analytics</h2></header>
+    <section class="overview" aria-labelledby="live-kpis">
+      <h2 class="section-title" id="live-kpis">KPI overview</h2>
+      <div class="metrics">
+        @for (metric of liveMetrics(); track metric.label; let first = $first; let index = $index) {
+          <wh-card class="metric-card" [class.metric-lead]="first" [class.metric-reviews]="index === 2">
+            <ng-container [ngTemplateOutlet]="metricIcon" [ngTemplateOutletContext]="{ $implicit: index }" />
+            <h3 class="metric-label">{{ metric.label }}</h3>
+            @if (metric.value !== undefined) {
+              <p class="metric-value">{{ metric.value | number }}</p>
+            } @else {
+              <p class="metric-detail" role="status">{{ metric.loading ? 'Loading…' : 'Unavailable' }}</p>
+            }
+          </wh-card>
+        }
+      </div>
+    </section>
+    <section class="analytics" aria-labelledby="live-analytics">
+      <h2 class="section-title" id="live-analytics">Analytics overview</h2>
+      <div class="charts">
+        <wh-card heading="Trips over time"><p>Unavailable</p></wh-card>
+        <wh-card heading="User growth"><p>Unavailable</p></wh-card>
+      </div>
+    </section>
+    <section class="district">
+      <wh-card heading="Trip activity by district"><p>Unavailable</p></wh-card>
+    </section>
+    <wh-card class="activity operations" heading="Recent administrative activity"><p>Unavailable</p></wh-card>
+  } @else {
   <header class="intro">
     <div>
       <h2 class="intro-title">Analytics</h2>
@@ -43,16 +73,7 @@
       <div class="metrics">
         @for (metric of sample.view.metrics; track metric.label; let first = $first; let index = $index) {
           <wh-card class="metric-card" [class.metric-lead]="first" [class.metric-reviews]="index === 2">
-            <svg class="metric-icon" width="1.65rem" height="1.65rem" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              @switch (index) {
-                @case (0) { <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-3-12a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/> }
-                @case (1) { <path d="m6 18 12-12"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="5" r="3"/> }
-                @case (2) { <path d="M8 4H5v17h14V4h-3M8 3h8v4H8zm1 9h6m-6 4h6"/> }
-                @case (3) { <path d="m3 10 13-5v14L3 15zm4 7 1 4m11-12 2-2m-2 6h3m-3 4 2 2"/> }
-                @case (4) { <path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zm9 3v1m0 4v1"/> }
-              }
-            </svg>
+            <ng-container [ngTemplateOutlet]="metricIcon" [ngTemplateOutletContext]="{ $implicit: index }" />
             <h3 class="metric-label">{{ metric.label }}</h3>
             <p class="metric-value">{{ metric.value | number }}</p>
             <p class="metric-detail">{{ metric.detail }}</p>
@@ -76,6 +97,7 @@
       </div>
     </section>
 
+  }
   }
   <wh-card class="reviews" heading="Review modules">
     <ul class="review-list">
@@ -106,7 +128,7 @@
     </ul>
   </wh-card>
 
-  @if (snapshot(); as sample) {
+  @if (!authenticatedWorkspace && snapshot(); as sample) {
     <section class="district" aria-labelledby="district-activity-heading">
       <wh-card>
         <h2 id="district-activity-heading" class="district-title">Sample trip activity by district</h2>
@@ -164,3 +186,16 @@
     </div>
   </wh-card>
 </div>
+
+<ng-template #metricIcon let-index>
+  <svg class="metric-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    @switch (index) {
+      @case (0) { <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-3-12a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/> }
+      @case (1) { <path d="m6 18 12-12"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="5" r="3"/> }
+      @case (2) { <path d="M8 4H5v17h14V4h-3M8 3h8v4H8zm1 9h6m-6 4h6"/> }
+      @case (3) { <path d="m3 10 13-5v14L3 15zm4 7 1 4m11-12 2-2m-2 6h3m-3 4 2 2"/> }
+      @case (4) { <path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zm9 3v1m0 4v1"/> }
+    }
+  </svg>
+</ng-template>

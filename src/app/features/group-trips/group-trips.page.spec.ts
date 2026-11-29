@@ -1,7 +1,47 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { AdminBrowserAuthService, AdminBrowserSession } from '../../core/auth/admin-browser-auth.service';
 import { GroupTripsPage } from './group-trips.page';
+
+it('only reads the selected safety target and clears protected data on revocation', async () => {
+  const tripPlanId = '8ce13a60-38f1-45cc-96cb-d70ade55c2c3';
+  const sessionId = '1ca6b039-23c4-4e9e-93b7-7c26c44034de';
+  const session = signal<AdminBrowserSession | null>({
+    userId: 'fixture-admin',
+    permissions: ['group-trips.safety.read'],
+    expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
+  });
+  TestBed.configureTestingModule({ providers: [
+    provideHttpClient(), provideHttpClientTesting(),
+    { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+    { provide: AdminBrowserAuthService, useValue: { session } },
+  ] });
+
+  const fixture = TestBed.createComponent(GroupTripsPage);
+  fixture.detectChanges();
+  const http = TestBed.inject(HttpTestingController);
+  http.expectOne('/api/admin/safety/sessions?page=1').flush({
+    items: [{ tripPlanId, sessionId }], hasNext: false,
+  });
+  await fixture.whenStable();
+  const page = fixture.nativeElement as HTMLElement;
+  page.querySelector<HTMLButtonElement>('button[type="button"]')!.click();
+  http.expectOne(`/api/admin/safety/trips/${tripPlanId}/sessions/${sessionId}`).flush({
+    target: { tripPlanId, sessionId }, tripStatus: 0, sessionStatus: 1,
+  });
+  await fixture.whenStable();
+  expect(page.querySelector('dl')?.textContent).toContain('Active');
+
+  session.update(current => current && { ...current, permissions: [] });
+  await fixture.whenStable();
+  expect(page.textContent).not.toContain(sessionId);
+  expect(page.querySelector('dl')).toBeNull();
+  expect(page.textContent).toContain('Access denied');
+  http.verify();
+});
 
 describe('Group Trip Management', () => {
   let page: HTMLElement;

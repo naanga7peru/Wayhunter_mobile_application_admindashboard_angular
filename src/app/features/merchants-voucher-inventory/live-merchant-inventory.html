@@ -1,0 +1,125 @@
+<wh-card heading="Merchant directory">
+  @let directory = merchants();
+  @if (directory.kind === 'ready') {
+    <label for="merchant-search">Search merchants on this page</label>
+    <input id="merchant-search" type="search" #merchantSearchBox [value]="merchantSearch()"
+           (input)="merchantSearch.set(merchantSearchBox.value)" />
+    @if (visibleMerchants().length) {
+      <div class="table-scroll" role="region" aria-label="Merchant directory" tabindex="0">
+        <table aria-label="Merchants">
+          <thead><tr><th scope="col">Merchant</th><th scope="col">Verification</th><th scope="col">Details</th></tr></thead>
+          <tbody>
+            @for (row of visibleMerchants(); track row.merchantId) {
+              <tr><th scope="row">{{ row.name }}</th><td>{{ row.verifiedAtUtc ? 'Verified' : 'Unverified' }}</td>
+                <td><button whButton type="button" [attr.aria-pressed]="merchant()?.merchantId === row.merchantId"
+                      (click)="offerSelection.set({ merchantId: row.merchantId, page: 1 })">View details</button></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <p role="status">{{ directory.data.items.length ? 'No matching merchants on this page.' : 'No merchants on this page.' }}</p> }
+    <ng-container [ngTemplateOutlet]="pager" [ngTemplateOutletContext]="{
+      $implicit: directory.data, go: changeMerchantPage, label: 'Merchant pages'
+    }" />
+  } @else {
+    <p role="status">{{ directory.kind === 'unavailable' ? 'Merchant directory unavailable.' : messages[directory.kind] }}</p>
+    @if (directory.kind === 'error' || directory.kind === 'network' || directory.kind === 'unavailable') {
+      <button whButton type="button" (click)="changeMerchantPage(merchantQuery().page)">Retry merchants</button>
+    }
+  }
+</wh-card>
+
+<div class="actions" role="group" aria-label="Merchant and voucher actions">
+  <button whButton type="button" disabled>Create merchant</button>
+  <button whButton type="button" disabled>Edit merchant</button>
+  <button whButton type="button" disabled>Upload voucher stock</button>
+</div>
+
+@if (merchant(); as selected) {
+  <wh-card [heading]="selected.name">
+    <dl>
+      <dt>Merchant ID</dt><dd>{{ selected.merchantId }}</dd>
+      <dt>Created</dt><dd>{{ selected.createdAtUtc | date:'medium' }}</dd>
+      <dt>Last updated</dt><dd>{{ selected.updatedAtUtc | date:'medium' }}</dd>
+      <dt>Verification</dt><dd>{{ selected.verifiedAtUtc ? (selected.verifiedAtUtc | date:'medium') : 'Unverified' }}</dd>
+      @if (selected.verificationReason) {
+        <dt>Verification reason</dt><dd>{{ selected.verificationReason }}</dd>
+      }
+    </dl>
+    <h4>Offers</h4>
+    @let listing = offers();
+    @if (listing.kind === 'ready') {
+      @if (listing.data.items.length) {
+        <div class="table-scroll" role="region" aria-label="Merchant offers" tabindex="0">
+          <table aria-label="Merchant offers">
+            <thead><tr><th scope="col">Offer</th><th scope="col">Active</th><th scope="col">Verification</th>
+              <th scope="col">Valid from</th><th scope="col">Valid until</th></tr></thead>
+            <tbody>
+              @for (offer of listing.data.items; track offer.offerId) {
+                <tr><th scope="row">{{ offer.offerCode }}</th><td>{{ offer.isActive ? 'Yes' : 'No' }}</td>
+                  <td>{{ offer.verifiedAtUtc ? 'Verified' : 'Unverified' }}</td>
+                  <td>{{ offer.validFromUtc | date:'medium' }}</td><td>{{ offer.validUntilUtc | date:'medium' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else { <p role="status">No offers on this page.</p> }
+      <ng-container [ngTemplateOutlet]="pager" [ngTemplateOutletContext]="{
+        $implicit: listing.data, go: changeOfferPage, label: 'Merchant offer pages'
+      }" />
+    } @else {
+      <p role="status">{{ listing.kind === 'unavailable' ? 'Merchant offers unavailable.' : messages[listing.kind] }}</p>
+      @if (listing.kind === 'error' || listing.kind === 'network' || listing.kind === 'unavailable') {
+        <button whButton type="button" (click)="offerSelection.set({ merchantId: selected.merchantId, page: offerSelection().page })">Retry offers</button>
+      }
+    }
+  </wh-card>
+}
+
+<wh-card heading="Voucher stock by offer">
+  @let inventory = stock();
+  @if (inventory.kind !== 'unauthorized' && inventory.kind !== 'denied') {
+    <form (submit)="$event.preventDefault(); findOffer(offer.value)">
+      <label for="voucher-stock-offer">Exact offer ID (optional)</label>
+      <input #offer id="voucher-stock-offer" type="search" maxlength="36" autocomplete="off"
+             [value]="stockQuery().offerId" [attr.aria-invalid]="invalidOffer()">
+      <button whButton type="submit">Search</button>
+    </form>
+    @if (invalidOffer()) { <p role="alert">Enter a valid offer ID.</p> }
+  }
+  @if (inventory.kind === 'ready') {
+    @if (inventory.data.items.length) {
+      <div class="table-scroll" role="region" aria-label="Voucher stock" tabindex="0">
+        <table aria-label="Voucher stock by offer">
+          <thead><tr><th scope="col">Offer</th><th scope="col">Active</th><th scope="col">Cost (Coins)</th>
+            <th scope="col">Reference value (LKR)</th><th scope="col">Valid from</th><th scope="col">Valid until</th>
+            <th scope="col">Available stock</th></tr></thead>
+          <tbody>
+            @for (row of inventory.data.items; track row.offerId) {
+              <tr><th scope="row">{{ row.offerCode }}</th><td>{{ row.isActive ? 'Yes' : 'No' }}</td>
+                <td>{{ row.costCoins | number }}</td><td>{{ row.referenceValueLkr | number:'1.2-2' }}</td>
+                <td>{{ row.validFromUtc | date:'medium' }}</td><td>{{ row.validUntilUtc | date:'medium' }}</td>
+                <td>{{ row.availableStock | number }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <p role="status">No voucher stock offers on this page.</p> }
+    <ng-container [ngTemplateOutlet]="pager" [ngTemplateOutletContext]="{
+      $implicit: inventory.data, go: changeStockPage, label: 'Voucher stock pages'
+    }" />
+  } @else {
+    <p role="status">{{ inventory.kind === 'unavailable' ? 'Voucher stock unavailable.' : messages[inventory.kind] }}</p>
+  }
+  @if (inventory.kind !== 'unauthorized' && inventory.kind !== 'denied') {
+    <button whButton type="button" variant="outline" (click)="refreshStock(stockQuery().page)">Refresh stock</button>
+  }
+</wh-card>
+
+<ng-template #pager let-page let-go="go" let-label="label">
+  <nav [attr.aria-label]="label">
+    <button whButton type="button" [disabled]="page.page === 1" (click)="go(page.page - 1)">Previous</button>
+    <span>Page {{ page.page }}</span>
+    <button whButton type="button" [disabled]="!hasNext(page)" (click)="go(page.page + 1)">Next</button>
+  </nav>
+</ng-template>

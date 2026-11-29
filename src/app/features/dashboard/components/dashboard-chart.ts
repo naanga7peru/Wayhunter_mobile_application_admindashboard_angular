@@ -58,7 +58,7 @@ interface ChartRow { label: string; value: number; }
     }
     .bars { display: flex; align-items: end; justify-content: space-around; gap: 3%; padding-inline: 3%; }
     .bars span { width: 100%; max-width: 1.2rem; border-radius: 99px; background: var(--blue); }
-    .bars span.peak { background: var(--accent); }
+    .bars span.peak { background: var(--gold-gradient); }
     svg { display: block; }
     @media (prefers-reduced-motion: no-preference) {
       .plot { animation: chart-in 180ms ease-out; }

@@ -23,7 +23,8 @@ export interface RedemptionQueuePage {
 export class AdminRedemptionApiService {
   private readonly api = inject(ApiClientService);
 
-  listPending(page: number): Observable<RedemptionQueuePage> {
-    return this.api.getAdminRead(`/api/admin/coins-wallet/vouchers/requests?page=${page}&pageSize=20`);
+  listPending(page: number, browser = false): Observable<RedemptionQueuePage> {
+    const path = `/api/admin/coins-wallet/vouchers/requests?page=${page}&pageSize=20` as const;
+    return browser ? this.api.getBrowserAdminRead(path, 'redemptions.queue.read') : this.api.getAdminRead(path);
   }
 }

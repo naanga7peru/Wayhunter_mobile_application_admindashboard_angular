@@ -1,7 +1,36 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { AdminBrowserAuthService, AdminBrowserSession } from '../../core/auth/admin-browser-auth.service';
 import { PlacesPage } from './places.page';
+
+it('renders a published place and clears the view on scope revocation', async () => {
+  const session = signal<AdminBrowserSession | null>({
+    userId: 'admin', permissions: ['places.published.read'],
+    expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
+  });
+  TestBed.configureTestingModule({ providers: [
+    provideHttpClient(), provideHttpClientTesting(),
+    { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+    { provide: AdminBrowserAuthService, useValue: { session } },
+  ] });
+  const fixture = TestBed.createComponent(PlacesPage);
+  fixture.detectChanges();
+  const http = TestBed.inject(HttpTestingController);
+  http.expectOne('/api/admin/places/published?page=1&search=&district=').flush({
+    items: [{ placeId: 'place-1', placeName: 'Fixture place', district: 'Jaffna' }],
+    hasNext: false,
+  });
+  await fixture.whenStable();
+  expect(fixture.nativeElement.querySelector('tbody')?.textContent).toContain('Fixture place');
+  session.set(null);
+  await fixture.whenStable();
+  expect(fixture.nativeElement.querySelector('tbody')?.textContent).not.toContain('Fixture place');
+  expect(fixture.nativeElement.querySelector('#places-list-status')?.textContent).toContain('Access denied');
+  http.verify();
+});
 
 describe('Places Management', () => {
   let page: HTMLElement;

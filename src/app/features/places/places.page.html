@@ -4,7 +4,7 @@
       <h2 id="places-title">Places Management</h2>
       <p>Review the place catalog, inspect publication history, and manage duplicate or hidden entries.</p>
     </div>
-    <span class="availability">Live integration unavailable</span>
+    <span class="availability">{{ live ? 'Published places' : 'Live integration unavailable' }}</span>
   </header>
 
   <section aria-labelledby="places-overview-title">
@@ -19,9 +19,22 @@
   <div class="review-grid">
     <section class="card panel" aria-labelledby="places-list-title">
       <h3 id="places-list-title">Places catalog</h3>
-      <p class="catalog-state" id="places-list-status" role="status">{{ catalogMessages[catalogState] }}</p>
+      <p class="catalog-state" id="places-list-status" role="status">{{ catalogMessages[catalogState()] }}</p>
 
-      <form aria-labelledby="places-list-title" aria-describedby="places-list-status"
+      @if (live) {
+        <form aria-labelledby="places-list-title" aria-describedby="places-list-status"
+              (submit)="$event.preventDefault(); search(name.value, district.value)">
+          <fieldset [disabled]="catalogState() === 'denied' || catalogState() === 'loading'">
+            <div><label for="published-place-name">Place name</label>
+              <input #name id="published-place-name" type="search" maxlength="120"></div>
+            <div><label for="published-place-district">District</label>
+              <input #district id="published-place-district" type="search" maxlength="120"></div>
+            <button type="submit">Search</button>
+            <button type="button" (click)="goTo(page())">Refresh</button>
+          </fieldset>
+        </form>
+      } @else {
+        <form aria-labelledby="places-list-title" aria-describedby="places-list-status"
             (submit)="$event.preventDefault()">
         <fieldset disabled>
           <div>
@@ -39,6 +52,7 @@
           <button type="submit">Search</button>
         </fieldset>
       </form>
+      }
 
       <div class="table-scroll" role="region" aria-label="Places catalog table" tabindex="0">
         <table aria-labelledby="places-list-title" aria-describedby="places-list-status">
@@ -52,13 +66,44 @@
               <th scope="col">Details</th>
             </tr>
           </thead>
-          <tbody></tbody>
+          <tbody>
+            @let data = result();
+            @if (data.kind === 'ready') {
+              @for (place of data.data.items; track place.placeId) {
+                <tr>
+                  <th scope="row">{{ place.placeName }}</th>
+                  <td>Unavailable</td>
+                  <td>{{ place.district }}</td>
+                  <td>Published</td>
+                  <td>Unavailable</td>
+                  <td><button type="button" (click)="selectedId.set(place.placeId)">View details</button></td>
+                </tr>
+              }
+            }
+          </tbody>
         </table>
       </div>
+      @if (result(); as response) {
+        @if (response.kind === 'ready' && (page() > 1 || response.data.hasNext)) {
+          <nav aria-label="Places pages">
+            <button type="button" [disabled]="page() === 1" (click)="goTo(page() - 1)">Previous</button>
+            <span>Page {{ page() }}</span>
+            <button type="button" [disabled]="!response.data.hasNext" (click)="goTo(page() + 1)">Next</button>
+          </nav>
+        }
+      }
     </section>
 
     <section class="card panel" aria-labelledby="places-details-title">
       <h3 id="places-details-title">Place details</h3>
+      @if (selected(); as place) {
+        <div class="detail">
+          <h4>{{ place.placeName }}</h4>
+          <p>{{ place.district }} · Published</p>
+        </div>
+      } @else if (live) {
+        <p>Select a published place to view its details.</p>
+      } @else {
       <div class="detail">
         <h4>Place overview</h4>
         <p>Place names and references are unavailable until the catalog is connected.</p>
@@ -75,6 +120,7 @@
         <h4>Change and review history</h4>
         <p>Change and review history requires access to protected audit records.</p>
       </div>
+      }
       <div class="detail">
         <h4 id="places-moderation-title">Place moderation</h4>
         <p id="places-moderation-status">Editing, merging, and hiding places require authorized Admin APIs and an audit trail.</p>

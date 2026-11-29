@@ -1,5 +1,11 @@
+import { ActivatedRoute } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Injector, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { of, Subject } from 'rxjs';
+import { scopedAdminRead } from '../../core/http/admin-read-state';
+import { AdminCoinsApiService } from '../coins-rewards/data-access/admin-coins-api.service';
+import { AdminRealDataOverview } from './components/admin-real-data-overview';
 import { UiButton } from '../../shared/ui/button';
 import { UiCard } from '../../shared/ui/card';
 import { TableColumn, UiDataTable } from '../../shared/ui/data-table';
@@ -26,12 +32,21 @@ const defaultRange: Range = 30;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe, DecimalPipe, UiButton, UiCard, UiDataTable, UiFilterSelect, UiEmptyState, UiErrorState,
-    UiLoadingState, UiStatusBadge, ReportTrend,
+    UiLoadingState, UiStatusBadge, ReportTrend, AdminRealDataOverview,
   ],
   templateUrl: './reports-analytics.page.html',
   styleUrl: './reports-analytics.page.scss',
 })
 export class ReportsAnalyticsPage implements OnInit {
+  protected readonly authenticatedWorkspace = inject(ActivatedRoute, { optional: true })?.parent?.routeConfig?.path === 'admin';
+  private readonly injector = inject(Injector);
+  protected readonly refreshCoins = new Subject<void>();
+  protected readonly coinOperations = toSignal(
+    this.authenticatedWorkspace
+      ? scopedAdminRead('coins.reports.read', this.injector.get(AdminCoinsApiService).operations(true), this.refreshCoins)
+      : of({ kind: 'unavailable' } as const),
+    { requireSync: true },
+  );
   private readonly source = inject(ReportsAnalyticsDemoSource);
   private exportAttempt = 0;
 
@@ -79,10 +94,11 @@ export class ReportsAnalyticsPage implements OnInit {
   ];
 
   ngOnInit(): void {
-    void this.load();
+    if (!this.authenticatedWorkspace) void this.load();
   }
 
   protected async load(): Promise<void> {
+    if (this.authenticatedWorkspace) return;
     this.exportFeedback.set(null);
     this.state.set({ kind: 'loading' });
     try {

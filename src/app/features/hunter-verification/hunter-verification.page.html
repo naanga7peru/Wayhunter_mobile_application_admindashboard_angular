@@ -42,6 +42,9 @@
           </fieldset>
         </form>
       }
+      @if (live) {
+        <button type="button" (click)="refreshQueue()" [disabled]="queueState() === 'loading'">Refresh applications</button>
+      }
       @if (live && queueState() === 'ready') {
         <div>
           <label for="hunter-live-query">Place, district or application reference</label>

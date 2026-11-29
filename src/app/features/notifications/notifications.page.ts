@@ -1,24 +1,40 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-
-type NotificationViewState = 'unavailable' | 'loading' | 'empty' | 'error' | 'no-results';
-
-const stateMessages: Record<NotificationViewState, string> = {
-  unavailable: 'Notification data is unavailable until trusted Admin access and operational notification services are ready.',
-  loading: 'Notification data is loading.',
-  empty: 'An authorized schedule listing returned no records.',
-  error: 'Notification data could not be loaded. No notification operation was completed.',
-  'no-results': 'No schedules match the selected filters.',
-};
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, Injector, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { of, switchMap } from 'rxjs';
+import { adminReadState } from '../../core/http/admin-read-state';
+import { AdminNotificationsApiService } from './data-access/admin-notifications-api.service';
+import { NotificationJobReceipt } from './models/notification-actions';
 
 @Component({
   standalone: true,
   selector: 'wayhunter-notifications-page',
+  imports: [DatePipe],
   templateUrl: './notifications.page.html',
   styleUrl: './notifications.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationsPage {
-  protected readonly viewState: NotificationViewState = 'unavailable';
-  protected readonly stateMessages = stateMessages;
-  protected readonly scheduleHistoryState: NotificationViewState = 'unavailable';
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly injector = inject(Injector);
+  protected readonly selected = signal<NotificationJobReceipt | null>(null);
+  protected readonly jobStates = ['Scheduled', 'Published', 'Cancelled'] as const;
+  protected readonly messages = {
+    loading: 'Loading notification data…',
+    denied: 'Access denied. Your session cannot read these notifications.',
+    unavailable: 'Notification history is unavailable.',
+    error: 'Notification data could not be loaded.',
+  };
+  protected readonly history = toSignal(
+    this.route?.parent?.routeConfig?.path === 'admin'
+      ? adminReadState(this.injector.get(AdminNotificationsApiService).listHistory())
+      : of({ kind: 'unavailable' } as const),
+    { requireSync: true },
+  );
+  protected readonly summary = toSignal(toObservable(this.selected).pipe(
+    switchMap(job => job
+      ? adminReadState(this.injector.get(AdminNotificationsApiService).getDeliverySummary(job.jobId, true))
+      : of(null)),
+  ));
 }

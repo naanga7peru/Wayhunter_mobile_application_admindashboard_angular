@@ -9,7 +9,7 @@
   margin-block-end: 1.25rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
-  background: linear-gradient(115deg, #edf3ff, #f8faff);
+  background: linear-gradient(115deg, var(--surface), var(--wash));
 }
 
 .intro h2 {
@@ -61,8 +61,8 @@ wh-search-input {
 .pending-total strong {
   padding: .25rem .65rem;
   border-radius: var(--radius-control);
-  background: #e8efff;
-  color: #203d91;
+  background: var(--wash);
+  color: var(--royal-blue);
   font-size: 1.25rem;
 }
 
@@ -106,7 +106,7 @@ tbody tr {
 
 tbody tr:hover,
 tbody tr.active {
-  background: #edf3ff;
+  background: var(--warm-ivory);
 }
 
 .title-button {
@@ -114,7 +114,7 @@ tbody tr.active {
   padding: .25rem;
   border: 0;
   background: transparent;
-  color: #203d91;
+  color: var(--royal-blue);
   font: inherit;
   font-weight: 750;
   text-align: start;

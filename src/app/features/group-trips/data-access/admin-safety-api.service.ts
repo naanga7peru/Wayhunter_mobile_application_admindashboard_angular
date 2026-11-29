@@ -8,13 +8,18 @@ import { AdminSafetySummary, AdminSafetyTarget } from '../models/admin-safety-su
 export class AdminSafetyApiService {
   private readonly api = inject(ApiClientService);
 
-  getSessionSummary({ tripPlanId, sessionId }: AdminSafetyTarget): Observable<AdminSafetySummary> {
+  listSessions(page: number) {
+    return this.api.getBrowserAdminRead<{ items: readonly AdminSafetyTarget[]; hasNext: boolean }>(
+      `/api/admin/safety/sessions?page=${page}`, 'group-trips.safety.read',
+    );
+  }
+
+  getSessionSummary({ tripPlanId, sessionId }: AdminSafetyTarget, browser = false): Observable<AdminSafetySummary> {
     if (!isApiGuid(tripPlanId) || !isApiGuid(sessionId)) {
       return throwError(() => new TypeError('Trip plan and session IDs must be non-empty GUIDs.'));
     }
 
-    return this.api.getAdminRead<AdminSafetySummary>(
-      `/api/admin/safety/trips/${tripPlanId}/sessions/${sessionId}`,
-    );
+    const path = `/api/admin/safety/trips/${tripPlanId}/sessions/${sessionId}` as const;
+    return browser ? this.api.getBrowserAdminRead(path, 'group-trips.safety.read') : this.api.getAdminRead(path);
   }
 }

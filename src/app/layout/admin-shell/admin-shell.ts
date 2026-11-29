@@ -3,6 +3,7 @@ import { Component, computed, ElementRef, HostListener, inject, signal, viewChil
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, IsActiveMatchOptions, NavigationEnd, NavigationSkipped, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
 
 interface MenuGroup {
   label: string;
@@ -20,6 +21,8 @@ interface MenuGroup {
 export class AdminShell {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly auth = inject(AdminBrowserAuthService);
+  protected readonly signingOut = signal(false);
   private readonly mobileToggle = viewChild.required<ElementRef<HTMLButtonElement>>('mobileToggle');
   private readonly drawer = viewChild.required<ElementRef<HTMLDialogElement>>('drawer');
 
@@ -65,6 +68,7 @@ export class AdminShell {
     group.links.some(link => link.path === this.currentPath()),
   ));
   protected readonly openGroup = signal<MenuGroup | undefined>(this.activeGroup());
+  protected readonly sidebarCollapsed = signal(false);
   protected readonly drawerOpen = signal(false);
   protected readonly title = signal(this.pageTitle());
   protected readonly preview = this.route.snapshot.routeConfig?.path === 'preview';
@@ -83,6 +87,16 @@ export class AdminShell {
 
   protected toggleGroup(group: MenuGroup): void {
     this.openGroup.update(open => open === group ? undefined : group);
+  }
+
+  protected async signOut(): Promise<void> {
+    if (this.signingOut()) return;
+    this.signingOut.set(true);
+    const confirmed = await this.auth.logout();
+    await this.router.navigateByUrl('/login', {
+      replaceUrl: true,
+      state: { logoutUnconfirmed: !confirmed },
+    });
   }
 
   protected openDrawer(): void {
@@ -120,10 +134,10 @@ export class AdminShell {
 
   @HostListener('window:resize')
   protected closeDrawerOnDesktop(): void {
-    if (this.drawerOpen() && window.matchMedia('(min-width: 1101px)').matches) {
+    if (this.drawerOpen() && window.matchMedia('(width > 64rem)').matches) {
       this.closeDrawer();
       this.mobileToggle().nativeElement.closest('.admin-shell')
-        ?.querySelector<HTMLElement>('.sidebar .group-button.current')?.focus();
+        ?.querySelector<HTMLElement>('.desktop-toggle')?.focus();
     }
   }
 

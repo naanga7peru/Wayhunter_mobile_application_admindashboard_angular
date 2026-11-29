@@ -9,7 +9,7 @@
 
 .admin-shell {
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-columns: 16rem minmax(0, 1fr);
   grid-template-areas: 'sidebar header' 'sidebar main';
   grid-template-rows: auto 1fr;
   min-height: 100dvh;
@@ -23,14 +23,11 @@
   gap: .5rem 1rem;
   min-height: 63px;
   padding: .65rem clamp(.75rem, 2.6vw, 2rem);
-  background: white;
+  background: var(--pearl-white);
   border-bottom: 1px solid var(--line);
   font-size: .875rem;
 }
 
-@supports (backdrop-filter: blur(10px)) {
-  .topbar { background: rgb(255 255 255 / 92%); backdrop-filter: blur(10px); }
-}
 
 .preview-label {
   margin-inline-start: auto;
@@ -44,7 +41,20 @@
 
 .main-area { grid-area: main; min-width: 0; }
 .page-content { max-width: 100rem; margin-inline: auto; padding: clamp(.75rem, 2.6vw, 2rem); }
-.page-title { margin: 0 0 1rem; overflow-wrap: anywhere; }
+.page-title {
+  margin: 0 0 1rem;
+  color: var(--royal-blue);
+  font: 400 clamp(1.85rem, 3vw, 2.65rem)/1.1 var(--heading-font);
+  overflow-wrap: anywhere;
+}
+
+.sign-out {
+  margin-inline-start: auto;
+  border-color: var(--line);
+  background: var(--warm-ivory);
+  color: var(--ink);
+}
+.sign-out:hover:not(:disabled) { background: var(--soft-gold); }
 
 .skip-link {
   position: fixed;
@@ -57,7 +67,28 @@
 
 .mobile-toggle { display: none; }
 
-@media (max-width: 1100px) {
+.desktop-toggle {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: .5rem;
+  background: var(--warm-ivory);
+  border-color: var(--line);
+  color: var(--royal-blue);
+}
+.desktop-toggle:hover:not(:disabled) { background: var(--soft-gold); }
+
+@media (width > 64rem) {
+  .sidebar-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'header' 'main';
+  }
+  .sidebar-collapsed .sidebar { display: none; }
+}
+
+@media (width <= 64rem) {
+  .desktop-toggle { display: none; }
   .admin-shell { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'header' 'main'; }
   .mobile-toggle {
     display: inline-flex;
@@ -70,4 +101,5 @@
     border-color: var(--control-border);
     font-size: .8125rem;
   }
+  .mobile-toggle:hover:not(:disabled) { background: var(--soft-gold); }
 }

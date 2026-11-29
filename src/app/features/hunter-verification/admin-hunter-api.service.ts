@@ -15,7 +15,9 @@ export interface HunterSubmissionDto {
 export class AdminHunterApiService {
   private readonly api = inject(ApiClientService);
 
-  listPending(): Observable<readonly HunterSubmissionDto[]> {
-    return this.api.getAdminRead('/api/admin/hunter/submissions');
+  listPending(browser = false): Observable<readonly HunterSubmissionDto[]> {
+    const path = '/api/admin/hunter/submissions';
+    return browser ? this.api.getBrowserAdminRead(path, 'hunter.verification.read')
+      : this.api.getAdminRead(path);
   }
 }

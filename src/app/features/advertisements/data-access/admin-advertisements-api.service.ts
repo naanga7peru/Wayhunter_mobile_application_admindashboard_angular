@@ -16,25 +16,28 @@ export interface AdvertisementDto {
 }
 
 const advertisementsPath = '/api/admin/advertisements';
+const advertisementsRead = 'advertisements.read';
 
 @Injectable({ providedIn: 'root' })
 export class AdminAdvertisementsApiService {
   private readonly api = inject(ApiClientService);
 
-  list(): Observable<readonly AdvertisementDto[]> {
-    return this.api
-      .getAdminRead<readonly AdvertisementDto[]>(advertisementsPath)
-      .pipe(map((rows) => rows.map(mapAdvertisement)));
+  list(browser = false): Observable<readonly AdvertisementDto[]> {
+    const read = browser
+      ? this.api.getBrowserAdminRead<readonly AdvertisementDto[]>(advertisementsPath, advertisementsRead)
+      : this.api.getAdminRead<readonly AdvertisementDto[]>(advertisementsPath);
+    return read.pipe(map(rows => rows.map(mapAdvertisement)));
   }
 
-  getById(advertisementId: string): Observable<AdvertisementDto> {
+  getById(advertisementId: string, browser = false): Observable<AdvertisementDto> {
     if (!isApiGuid(advertisementId)) {
       return throwError(() => new TypeError('Advertisement ID must be a non-empty GUID.'));
     }
 
-    return this.api
-      .getAdminRead<AdvertisementDto>(`${advertisementsPath}/${advertisementId}`)
-      .pipe(map(mapAdvertisement));
+    const path = `${advertisementsPath}/${advertisementId}` as const;
+    const read = browser ? this.api.getBrowserAdminRead<AdvertisementDto>(path, advertisementsRead)
+      : this.api.getAdminRead<AdvertisementDto>(path);
+    return read.pipe(map(mapAdvertisement));
   }
 }
 

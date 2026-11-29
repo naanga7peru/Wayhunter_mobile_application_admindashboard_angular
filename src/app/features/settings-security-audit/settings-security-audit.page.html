@@ -5,12 +5,16 @@
       <h2 id="settings-title">Settings, Security &amp; Audit</h2>
       <p>Review administrative configuration, access security and accountable activity when protected services are available.</p>
     </div>
-    <span class="availability" role="status">Backend integration unavailable</span>
+    <span class="availability" role="status">{{ live ? 'Current session' : 'Backend integration unavailable' }}</span>
   </header>
 
   <p class="availability-message" id="settings-availability" role="status" aria-live="polite">
-    <strong>Settings, session management and audit data are unavailable.</strong>
-    No protected Admin contracts are currently available for these operations. This page does not request or change data.
+    @if (live) {
+      <strong>System settings, session administration and audit history are unavailable.</strong>
+    } @else {
+      <strong>Settings, session management and audit data are unavailable.</strong>
+      No protected Admin contracts are currently available for these operations. This page does not request or change data.
+    }
   </p>
 
   <section class="overview" aria-labelledby="overview-title">
@@ -83,8 +87,13 @@
       <section class="card panel" aria-labelledby="sessions-title">
         <div class="panel-heading">
           <div><p class="eyebrow">Authentication</p><h3 id="sessions-title">Admin Sessions</h3></div>
-          <span class="state-label">Unavailable</span>
+          <span class="state-label">{{ currentSession?.() ? 'Active' : 'Unavailable' }}</span>
         </div>
+        @if (currentSession?.(); as session) {
+          <dl class="data-list">
+            <div><dt>Current browser session expires</dt><dd>{{ session.expiresAtUtc | date:'medium':'UTC' }} UTC</dd></div>
+          </dl>
+        }
         <p id="sessions-status" role="status">{{ resourceMessages[sessionsState] }} A protected Admin session listing is not available.</p>
         <div class="table-scroll" role="region" aria-label="Admin sessions table" tabindex="0">
           <table class="sessions-table" aria-labelledby="sessions-title" aria-describedby="sessions-status">

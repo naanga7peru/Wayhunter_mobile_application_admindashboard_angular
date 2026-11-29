@@ -1,0 +1,38 @@
+﻿:host {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 2vw, 1.6rem);
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .6rem .75rem; text-align: start; }
+thead { background: var(--wash); }
+tbody tr { border-block-start: 1px solid var(--line); }
+dl { overflow-wrap: anywhere; }
+dt, label { font-weight: 600; }
+dd { margin: .25rem 0 .75rem; }
+
+label { display: block; margin-bottom: .35rem; }
+input, select {
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: .45rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  margin-block: .75rem;
+}

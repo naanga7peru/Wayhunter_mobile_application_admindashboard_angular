@@ -25,13 +25,17 @@
           }
           @case ('ready') {
             <div class="queue-toolbar">
-              <p class="pending-total"><strong>{{ queue.items.length }}</strong> Pending submissions</p>
+              <p class="pending-total"><strong>{{ queue.items.length }}</strong> {{ live ? 'Submissions on this page' : 'Pending submissions' }}</p>
               <wh-search-input
                 label="Search submissions"
                 placeholder="Game title, creator name or ID"
                 [value]="search()"
                 (valueChange)="updateSearch($event)"
               />
+              @if (live) {
+                <button whButton variant="outline" type="button" (click)="applySearch()">Search</button>
+                <button whButton variant="outline" type="button" (click)="load()">Refresh</button>
+              }
             </div>
             @if (filtered().length) {
               <p class="results" role="status">{{ filtered().length }} of {{ queue.items.length }} {{ demoPreview ? 'sample submissions shown' : 'submissions match' }}</p>
@@ -48,7 +52,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @for (item of visible(); track item.gameId) {
+                    @for (item of filtered(); track item.gameId) {
                       <tr [class.active]="selected()?.gameId === item.gameId">
                         <th scope="row">
                           <button
@@ -70,20 +74,20 @@
                   </tbody>
                 </table>
               </div>
-              @if (live && filtered().length > pageSize) {
-                <nav class="decision-actions" aria-label="Game submission pages">
-                  <button whButton variant="outline" [disabled]="page() === 0"
-                          (click)="changePage(page() - 1)">Previous</button>
-                  <span aria-live="polite">Page {{ page() + 1 }}</span>
-                  <button whButton variant="outline" [disabled]="(page() + 1) * pageSize >= filtered().length"
-                          (click)="changePage(page() + 1)">Next</button>
-                </nav>
-              }
-            } @else if (queue.items.length) {
+            } @else if (queue.items.length || search().trim()) {
               <wh-empty-state [message]="demoPreview ? 'No sample submissions match your search.' : 'No submissions match your search.'" />
             } @else {
               <wh-empty-state [message]="demoPreview ? 'There are no pending sample submissions.' : 'There are no pending game submissions.'" />
             }
+              @if (live && (page() > 0 || queue.hasNext)) {
+                <nav class="decision-actions" aria-label="Game submission pages">
+                  <button whButton variant="outline" [disabled]="page() === 0"
+                          (click)="changePage(page() - 1)">Previous</button>
+                  <span aria-live="polite">Page {{ page() + 1 }}</span>
+                  <button whButton variant="outline" [disabled]="!queue.hasNext"
+                          (click)="changePage(page() + 1)">Next</button>
+                </nav>
+              }
 
             <section id="game-creation-details" class="details" aria-labelledby="game-creation-details-title" (keydown.escape)="handleEscape($event)">
               <h3 #detailsHeading id="game-creation-details-title" tabindex="-1">Submission details</h3>

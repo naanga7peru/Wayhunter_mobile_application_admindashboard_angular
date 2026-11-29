@@ -4,7 +4,7 @@
       <h2 id="group-trips-title">Group Trip Management</h2>
       <p>Monitor group trips and review membership, invitations, and safety sessions.</p>
     </div>
-    <span class="availability">Live integration unavailable</span>
+    <span class="availability">{{ live ? 'Scoped safety lookup' : 'Live integration unavailable' }}</span>
   </header>
 
   <section aria-labelledby="group-trips-overview">
@@ -19,6 +19,39 @@
   <div class="review-grid">
     <section class="card panel" aria-labelledby="group-trips-list">
       <h3 id="group-trips-list">Group trip directory</h3>
+      @if (live) {
+        @let sessions = directory();
+        @switch (sessions.kind) {
+          @case ('loading') { <p role="status">Loading authorized sessions…</p> }
+          @case ('denied') { <p role="status">Access denied for the session directory.</p> }
+          @case ('error') { <p role="status">The session directory could not be loaded.</p> }
+          @case ('unavailable') { <p role="status">The session directory is unavailable.</p> }
+          @case ('ready') {
+            <ul>
+              @for (session of sessions.data.items; track session.sessionId) {
+                <li>
+                  <p>Trip {{ session.tripPlanId }}</p>
+                  <button type="button" (click)="readSummary(session.tripPlanId, session.sessionId)">
+                    View session {{ session.sessionId }}
+                  </button>
+                </li>
+              } @empty {
+                <li>No authorized sessions were found on this page.</li>
+              }
+            </ul>
+            @if (page() > 1 || sessions.data.hasNext) {
+              <nav aria-label="Safety session pages">
+                <button type="button" (click)="directoryPage(page() - 1)" [disabled]="page() === 1">Previous</button>
+                <span>Page {{ page() }}</span>
+                <button type="button" (click)="directoryPage(page() + 1)" [disabled]="!sessions.data.hasNext">Next</button>
+              </nav>
+            }
+          }
+        }
+        <button type="button" (click)="directoryPage(page())" [disabled]="sessions.kind === 'loading' || sessions.kind === 'denied'">
+          Refresh sessions
+        </button>
+      } @else {
       <p class="directory-state" id="group-trips-availability" role="status">{{ directoryMessages[directoryState] }}</p>
       <form aria-labelledby="group-trips-list" aria-describedby="group-trips-availability"
             (submit)="$event.preventDefault()">
@@ -50,6 +83,7 @@
           <tbody></tbody>
         </table>
       </div>
+      }
     </section>
 
     <section class="card panel" aria-labelledby="group-trip-details">
@@ -84,6 +118,33 @@
       </div>
       <section class="detail" aria-labelledby="group-safety-title">
         <h4 id="group-safety-title">Safety session information</h4>
+        @if (live) {
+          <form aria-labelledby="group-safety-title" (submit)="$event.preventDefault(); readSummary(trip.value, session.value)">
+            <div><label for="safety-trip-id">Trip ID</label>
+              <input #trip id="safety-trip-id" required maxlength="36" autocomplete="off"></div>
+            <div><label for="safety-session-id">Session ID</label>
+              <input #session id="safety-session-id" required maxlength="36" autocomplete="off"></div>
+            <button type="submit" [disabled]="!!target() && summary().kind === 'loading'">View safety summary</button>
+          </form>
+          @if (invalidTarget()) {
+            <p role="alert">Enter valid trip and session IDs.</p>
+          }
+          @if (target()) {
+            @let state = summary();
+            @switch (state.kind) {
+              @case ('loading') { <p role="status">Loading safety summary…</p> }
+              @case ('denied') { <p role="status">Access denied for this trip and session.</p> }
+              @case ('unavailable') { <p role="status">Safety summary unavailable.</p> }
+              @case ('error') { <p role="status">The safety summary could not be loaded.</p> }
+              @case ('ready') {
+                <dl>
+                  <dt>Trip status</dt><dd>{{ tripStatuses[state.data.tripStatus] }}</dd>
+                  <dt>Safety session status</dt><dd>{{ sessionStatuses[state.data.sessionStatus] }}</dd>
+                </dl>
+              }
+            }
+          }
+        } @else {
         <p id="group-safety-status">Safety summaries are unavailable without a scoped Admin grant for the specific trip and session.</p>
         <ul class="summary-fields" aria-describedby="group-safety-status">
           @for (field of safetySummaryFields; track field) {
@@ -91,6 +152,7 @@
           }
         </ul>
         <button type="button" aria-describedby="group-safety-status" disabled>View safety summary</button>
+        }
       </section>
     </section>
   </div>

@@ -1,0 +1,11 @@
+
+:host { display: block; margin: 1rem 0; }
+.description { color: var(--muted); font-size: 0.875rem; line-height: 1.6; }
+.refresh { display: inline-block; border: 1px solid var(--control-border); border-radius: 0.5rem; padding: 0.6rem 0.9rem; background: transparent; color: inherit; cursor: pointer; margin: 0.25rem 0 0.75rem; }
+.refresh:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.metric-list { margin: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap: 0.7rem; }
+.metric { display: flex; flex-direction: column; gap: 0.35rem; border: 1px solid var(--line); border-radius: 0.65rem; padding: 0.9rem; background: var(--surface); border-block-start: 2px solid var(--gold); }
+.metric dt { font-size: .88rem; }
+.metric dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.refresh:hover:not(:disabled) { background: var(--wash); }

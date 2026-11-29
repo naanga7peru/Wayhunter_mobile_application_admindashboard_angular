@@ -1,13 +1,20 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { AdminBrowserAuthService, AdminBrowserSession } from '../../core/auth/admin-browser-auth.service';
+import { AdminUsersApiService } from './admin-users-api.service';
 import { UsersPage } from './users.page';
 
 describe('User Management', () => {
   let page: HTMLElement;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
     const fixture = TestBed.createComponent(UsersPage);
     fixture.detectChanges();
     page = fixture.nativeElement;
@@ -70,5 +77,47 @@ describe('User Management', () => {
     }
     expect(page.querySelectorAll('input:enabled, select:enabled, button:enabled')).toHaveLength(0);
     TestBed.inject(HttpTestingController).expectNone(() => true);
+  });
+});
+
+describe('Authenticated user directory', () => {
+  it('reads successive pages and sends status and exact User ID filters to the API', async () => {
+    const userId = '8ce13a60-38f1-45cc-96cb-d70ade55c2c3';
+    const session = signal<AdminBrowserSession>({
+      userId, permissions: ['users.directory.read'], expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
+    });
+    const queries: { page: number; userId: string; status: string }[] = [];
+    TestBed.configureTestingModule({ providers: [
+      { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+      { provide: AdminBrowserAuthService, useValue: { session } },
+      { provide: AdminUsersApiService, useValue: {
+        list: (query: typeof queries[number]) => {
+          queries.push(query);
+          return of(query.page === 1 && !query.userId ? {
+            items: [{ userId, displayName: 'Test account', status: 1, createdAtUtc: '2026-11-28T00:00:00Z' }],
+            hasNext: true,
+          } : { items: [], hasNext: false });
+        },
+      } },
+    ] });
+    const fixture = TestBed.createComponent(UsersPage);
+    const page = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    expect(page.querySelector('tbody')?.textContent).toContain('Test account');
+    page.querySelector<HTMLButtonElement>('nav button:last-child')!.click();
+    await fixture.whenStable();
+    expect(queries.at(-1)?.page).toBe(2);
+    expect(page.querySelector('#user-search-status')?.textContent).toContain('No accounts match');
+
+    page.querySelector<HTMLInputElement>('#user-search-id')!.value = userId;
+    page.querySelector<HTMLSelectElement>('#user-search-status-filter')!.value = '2';
+    page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    expect(queries.at(-1)).toEqual({ page: 1, userId, status: '2' });
+
+    session.update(current => ({ ...current, permissions: [] }));
+    await fixture.whenStable();
+    expect(page.querySelector('#user-search-status')?.textContent).toContain('Access denied');
+    expect(page.querySelectorAll('tbody tr')).toHaveLength(0);
   });
 });
