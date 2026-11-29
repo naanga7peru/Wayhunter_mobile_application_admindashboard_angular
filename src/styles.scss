@@ -12,7 +12,7 @@
 
 body {
   margin: 0;
-  background: radial-gradient(ellipse at 88% 5%, #e4ecff, transparent 55%), #f5f7fc;
+  background: var(--workspace-bg);
   color: var(--ink);
 }
 
@@ -29,7 +29,14 @@ button {
   cursor: pointer;
 }
 
-button:hover { background: var(--accent-hover); }
+button:hover:not(:disabled) { background-color: var(--accent-hover); }
+button:disabled { cursor: not-allowed; }
+
+@media (prefers-reduced-motion: no-preference) {
+  button, a, input, select, textarea {
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+}
 
 :focus-visible {
   outline: 2px solid var(--accent);

@@ -1,6 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute } from '@angular/router';
+import { Subject } from 'rxjs';
+import { ApiError } from '../../core/http/api-error';
+import { AdminNotificationsApiService } from './data-access/admin-notifications-api.service';
+import { NotificationJobReceipt } from './models/notification-actions';
 import { NotificationsPage } from './notifications.page';
 
 describe('Notifications Management page', () => {
@@ -22,9 +27,9 @@ describe('Notifications Management page', () => {
     expect(page.querySelector('h2')?.textContent?.trim()).toBe('Notification Management');
     expect(page.textContent).toContain('Preview authorized audiences, schedule notifications in UTC, and monitor delivery status.');
     expect(page.querySelector('#notifications-availability')?.textContent).toContain(
-      'Trusted Admin authorization and operational notification services are required.',
+      'Audience preview, scheduling, and cancellation are unavailable here.',
     );
-    expect(page.querySelector('[role="status"]')?.textContent).toContain('Backend integration unavailable');
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Audience preview, scheduling, and cancellation are unavailable here.');
   });
 
   it('shows overview cards without recipient, schedule, or delivery counts', () => {
@@ -68,16 +73,13 @@ describe('Notifications Management page', () => {
     expect((page.querySelector('button[aria-describedby="scheduling-explanation"]') as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('renders schedule details and explains that general schedule history is unavailable', () => {
+  it('shows unavailable history in preview mode', () => {
     const { page } = render();
 
-    const details = page.querySelector('#schedule-details-title')?.closest('section');
-    for (const label of ['Job ID', 'Revision', 'Scheduled time (UTC)', 'Job state']) {
-      expect(details?.textContent).toContain(label);
-    }
-    expect(page.querySelector('#schedule-history-title')?.textContent).toContain('Schedule History');
-    expect(page.querySelector('#schedule-history-status')?.textContent).toContain('general protected Admin schedule-history listing is not available');
-    expect(page.querySelector('#schedule-history-status')?.textContent).toContain('does not indicate that no schedules exist');
+    expect(page.querySelector('#schedule-details-title')?.closest('section')?.textContent)
+      .toContain('Select a job from schedule history.');
+    expect(page.querySelector('#schedule-history-status')?.textContent)
+      .toContain('Notification history is unavailable.');
   });
 
   it('keeps cancellation inputs and action disabled, with job scope and caller identifiers explained', () => {
@@ -93,31 +95,41 @@ describe('Notifications Management page', () => {
     expect(button?.disabled).toBe(true);
   });
 
-  it('shows only supported delivery categories as unavailable and keeps summary action disabled', () => {
+  it('renders the summary selection prompt before an authorized job is selected', () => {
     const { page } = render();
     const delivery = page.querySelector('#delivery-summary-title')?.closest('section');
 
-    expect(Array.from(delivery?.querySelectorAll('dt') ?? []).map((term) => term.textContent?.trim())).toEqual([
-      'Queued', 'Delivered', 'Suppressed', 'Failed', 'Read',
-    ]);
-    expect(Array.from(delivery?.querySelectorAll('dd') ?? []).every((value) => value.textContent?.trim() === 'Unavailable')).toBe(true);
-    expect(delivery?.querySelector('button')?.textContent?.trim()).toBe('View Delivery Summary');
-    expect((delivery?.querySelector('button') as HTMLButtonElement).disabled).toBe(true);
+    expect(delivery?.textContent).toContain('Select a job to view delivery totals.');
+    expect(delivery?.querySelector('dl')).toBeNull();
   });
 
-  it('represents unavailable, loading, empty, error and no-results states without claiming the database is empty', () => {
-    const { page } = render();
-    const component = TestBed.createComponent(NotificationsPage).componentInstance as unknown as {
-      viewState: string;
-      stateMessages: Record<string, string>;
-      scheduleHistoryState: string;
-    };
+  it.each([
+    [403, 'Access denied.'],
+    [500, 'Notification data could not be loaded.'],
+    [503, 'Notification history is unavailable.'],
+  ])('renders an authorized route loading state and handles HTTP %s', (status, message) => {
+    const read = new Subject<readonly NotificationJobReceipt[]>();
+    TestBed.configureTestingModule({ providers: [
+      { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+      { provide: AdminNotificationsApiService, useValue: { listHistory: () => read } },
+    ] });
+    const { fixture, page } = render();
+    expect(page.querySelector('#schedule-history-status')?.textContent).toContain('Loading');
+    read.error(new ApiError(status, 'Test response'));
+    fixture.detectChanges();
+    expect(page.querySelector('#schedule-history-status')?.textContent).toContain(message);
+  });
 
-    expect(component.viewState).toBe('unavailable');
-    expect(component.scheduleHistoryState).toBe('unavailable');
-    expect(Object.keys(component.stateMessages).sort()).toEqual(['empty', 'error', 'loading', 'no-results', 'unavailable']);
-    expect(component.stateMessages['empty']).toContain('authorized schedule listing returned no records');
-    expect(page.querySelector('table, [role="row"]')).toBeNull();
+  it('shows an empty history only after the protected read returns an empty list', () => {
+    const read = new Subject<readonly NotificationJobReceipt[]>();
+    TestBed.configureTestingModule({ providers: [
+      { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+      { provide: AdminNotificationsApiService, useValue: { listHistory: () => read } },
+    ] });
+    const { fixture, page } = render();
+    read.next([]);
+    fixture.detectChanges();
+    expect(page.textContent).toContain('No notification schedules were returned.');
   });
 
   it('contains no fabricated job, recipient, receipt, timestamp, or delivery data', () => {
@@ -150,6 +162,6 @@ describe('Notifications Management page', () => {
     expect(page.querySelectorAll('section[aria-labelledby]').length).toBeGreaterThanOrEqual(6);
     expect(page.querySelectorAll('h2')).toHaveLength(1);
     expect(page.querySelectorAll('h3').length).toBeGreaterThanOrEqual(5);
-    expect(page.querySelectorAll('[role="status"]').length).toBeGreaterThanOrEqual(4);
+    expect(page.querySelectorAll('[role="status"]').length).toBeGreaterThanOrEqual(3);
   });
 });

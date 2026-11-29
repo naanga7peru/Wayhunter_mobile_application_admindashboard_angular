@@ -4,7 +4,7 @@
       <h2 id="users-title">User Management</h2>
       <p>Review user accounts, check account activity, and manage moderation decisions.</p>
     </div>
-    <span class="availability">Live integration unavailable</span>
+    <span class="availability">{{ live ? 'Read-only directory' : 'Live integration unavailable' }}</span>
   </header>
 
   <section aria-labelledby="users-overview-title">
@@ -21,23 +21,37 @@
     <section class="directory" aria-labelledby="users-directory-title">
       <wh-card class="panel">
         <h3 id="users-directory-title">User directory</h3>
-        <p class="directory-state" id="user-search-status" role="status" [attr.data-state]="directoryState">
-          {{ directoryMessages[directoryState] }}
+        <p class="directory-state" id="user-search-status" role="status" [attr.data-state]="directoryState()">
+          {{ directoryMessages[directoryState()] }}
         </p>
         <form aria-labelledby="users-search-title" aria-describedby="user-search-status"
-              (submit)="$event.preventDefault()">
+              (submit)="$event.preventDefault(); search(userId.value, status.value)">
           <h4 id="users-search-title">Search and filters</h4>
-          <fieldset disabled>
+          <fieldset [disabled]="!live || directoryState() === 'denied'">
             <div>
               <label for="user-search-id">User ID</label>
-              <input id="user-search-id" type="search" autocomplete="off" required>
+              <input #userId id="user-search-id" type="search" maxlength="36" autocomplete="off"
+                     [required]="!live" [attr.aria-invalid]="invalidId()">
             </div>
             <div>
               <label for="user-search-status-filter">Account status</label>
-              <select id="user-search-status-filter"><option>Status filter unavailable</option></select>
+              <select #status id="user-search-status-filter">
+                <option value="">{{ live ? 'All statuses' : 'Status filter unavailable' }}</option>
+                @if (live) {
+                  @for (label of statusLabels; track label; let index = $index) {
+                    <option [value]="index">{{ label }}</option>
+                  }
+                }
+              </select>
             </div>
             <button type="submit">Search</button>
+            @if (live) {
+              <button type="button" (click)="goTo(query().page)" [disabled]="directoryState() === 'loading'">Refresh</button>
+            }
           </fieldset>
+          @if (invalidId()) {
+            <p role="alert">Enter a valid User ID.</p>
+          }
         </form>
 
         <div class="table-scroll" role="region" aria-label="User directory table" tabindex="0">
@@ -51,9 +65,30 @@
                 <th scope="col">Details</th>
               </tr>
             </thead>
-            <tbody></tbody>
+            <tbody>
+              @if (result(); as response) {
+                @if (response.kind === 'ready') {
+                  @for (row of response.data.items; track row.userId) {
+                    <tr>
+                      <td>{{ row.userId }}</td><td>{{ row.displayName }}</td>
+                      <td>{{ statusLabels[row.status] }}</td><td>{{ row.createdAtUtc | date:'mediumDate':'UTC' }}</td>
+                      <td><button type="button" (click)="selectedId.set(row.userId)">View details</button></td>
+                    </tr>
+                  }
+                }
+              }
+            </tbody>
           </table>
         </div>
+        @if (result(); as response) {
+          @if (response.kind === 'ready' && (query().page > 1 || response.data.hasNext)) {
+            <nav aria-label="User directory pagination">
+              <button type="button" [disabled]="query().page === 1" (click)="goTo(query().page - 1)">Previous</button>
+              <span>Page {{ query().page }}</span>
+              <button type="button" [disabled]="!response.data.hasNext" (click)="goTo(query().page + 1)">Next</button>
+            </nav>
+          }
+        }
       </wh-card>
     </section>
 
@@ -62,15 +97,27 @@
         <h3 id="user-details-title">User details</h3>
         <div class="detail">
           <h4>Account overview</h4>
-          <p>User references and registration dates require authorized directory access.</p>
+          @if (selected(); as account) {
+            <p>{{ account.userId }} · {{ account.createdAtUtc | date:'mediumDate':'UTC' }}</p>
+          } @else {
+            <p>User references and registration dates require authorized directory access.</p>
+          }
         </div>
         <div class="detail">
           <h4>Basic profile information</h4>
-          <p>Profile information is unavailable. Wallet information requires separate authorized access when supported.</p>
+          @if (selected(); as account) {
+            <p>{{ account.displayName }}</p>
+          } @else {
+            <p>Profile information is unavailable. Wallet information requires separate authorized access when supported.</p>
+          }
         </div>
         <div class="detail">
           <h4>Account status</h4>
-          <p>Account status is unavailable.</p>
+          @if (selected(); as account) {
+            <p>{{ statusLabels[account.status] }}</p>
+          } @else {
+            <p>Account status is unavailable.</p>
+          }
         </div>
         <div class="detail">
           <h4>Activity overview</h4>

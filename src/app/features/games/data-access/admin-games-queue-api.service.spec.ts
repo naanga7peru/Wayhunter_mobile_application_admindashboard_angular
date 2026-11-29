@@ -1,10 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { vi } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { AdminBrowserAuthService } from '../../../core/auth/admin-browser-auth.service';
 import { AdminReadBlockedError } from '../../../core/http/api-client.service';
 import { ApiError } from '../../../core/http/api-error';
 import { AdminAccessService } from '../../../core/permissions/admin-access.service';
@@ -14,6 +16,7 @@ import { AdminGamesQueueApiService } from './admin-games-queue-api.service';
 import { DEMO_GAME_CREATION_QUEUE } from './game-creation-queue-demo';
 
 const queueUrl = `${environment.apiBaseUrl}/api/admin/games/reviews/pending`;
+const browserQueueUrl = '/api/admin/games/reviews/creation-queue?page=1&pageSize=20&search=';
 const submission: GameAdminQueueItemDto = {
   gameId: 'a38fa7cd-de0d-4f8d-82ba-e0c60060dcda',
   creatorUserId: 'sample-creator',
@@ -43,6 +46,17 @@ describe('AdminGamesQueueApiService', () => {
 
   function readQueue() {
     return firstValueFrom(TestBed.inject(AdminGamesQueueApiService).list());
+  }
+
+  function openBrowserQueue() {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { parent: { routeConfig: { path: 'admin' } } },
+    });
+    TestBed.overrideProvider(AdminBrowserAuthService, { useValue: { session: signal({
+      userId: 'test-admin',
+      permissions: ['games.creation-queue.read'],
+      expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
+    }) } });
   }
 
   it('gets the pending queue and maps only the five DTO fields in response order', async () => {
@@ -131,15 +145,12 @@ describe('AdminGamesQueueApiService', () => {
   });
 
   it('renders a protected response through the existing page without decision previews', async () => {
-    allowMockedHttp();
-    TestBed.overrideProvider(ActivatedRoute, {
-      useValue: { parent: { routeConfig: { path: 'admin' } } },
-    });
+    openBrowserQueue();
     const fixture = TestBed.createComponent(GamesPage);
     fixture.detectChanges();
     const page: HTMLElement = fixture.nativeElement;
     expect(page.textContent).toContain('Loading game submissions');
-    TestBed.inject(HttpTestingController).expectOne(queueUrl).flush([submission]);
+    TestBed.inject(HttpTestingController).expectOne(browserQueueUrl).flush({ items: [submission], hasNext: false });
     await fixture.whenStable();
     fixture.detectChanges();
     const title = page.querySelector<HTMLButtonElement>('tbody button')!;
@@ -152,13 +163,10 @@ describe('AdminGamesQueueApiService', () => {
   });
 
   it('shows unavailable when the protected queue returns 503', async () => {
-    allowMockedHttp();
-    TestBed.overrideProvider(ActivatedRoute, {
-      useValue: { parent: { routeConfig: { path: 'admin' } } },
-    });
+    openBrowserQueue();
     const fixture = TestBed.createComponent(GamesPage);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne(queueUrl)
+    TestBed.inject(HttpTestingController).expectOne(browserQueueUrl)
       .flush(null, { status: 503, statusText: 'Service Unavailable' });
     await fixture.whenStable();
     fixture.detectChanges();

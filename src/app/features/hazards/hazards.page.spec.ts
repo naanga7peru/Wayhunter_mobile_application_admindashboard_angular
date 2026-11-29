@@ -1,76 +1,166 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute } from '@angular/router';
+import { AdminBrowserAuthService, AdminBrowserSession } from '../../core/auth/admin-browser-auth.service';
 import { HazardsPage } from './hazards.page';
 
-describe('Hazard Management', () => {
+const testPermission = 'hazards.read';
+const endpoint = '/api/admin/hazards';
+const id = '12d0c123-8e87-4ff1-ba76-51d8bcec33b1';
+const date = '2026-11-29T10:00:00Z';
+// PR #326: the browser hazard LIST excludes reporter identity and coordinates.
+const listReport = {
+  hazardId: id, status: 2, reportedAtUtc: date, photoCapturedAtUtc: date,
+  expiresAtUtc: date, description: null, hasPhotoEvidence: true,
+};
+const report = {
+  ...listReport, reporterUserId: 'reporter-1', latitude: 6, longitude: 80,
+  description: 'Fallen tree', photoAssetReference: 'private-object-key',
+};
+
+describe('Hazard Management catalog', () => {
+  let fixture: ComponentFixture<HazardsPage>;
+  let http: HttpTestingController;
   let page: HTMLElement;
+  const session = signal<AdminBrowserSession | null>(null);
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    const fixture = TestBed.createComponent(HazardsPage);
-    fixture.detectChanges();
+  async function open() {
+    TestBed.configureTestingModule({ providers: [
+      provideHttpClient(), provideHttpClientTesting(),
+      { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+      { provide: AdminBrowserAuthService, useValue: { session, invalidateReadSession: () => session.set(null) } },
+    ] });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(HazardsPage);
     page = fixture.nativeElement;
+    await render();
+  }
+
+  async function render() {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  beforeEach(() => session.set({
+    userId: 'admin', expiresAtUtc: new Date(Date.now() + 60_000).toISOString(), permissions: [testPermission],
+  }));
+  afterEach(() => http.verify());
+
+  it('blocks signed-out browser access and keeps both decisions disabled', async () => {
+    session.set(null);
+    await open();
+    expect(page.textContent).toContain('Sign in again');
+    expect(page.querySelectorAll('button:disabled')).toHaveLength(2);
+    http.expectNone(() => true);
   });
 
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
-
-  it('announces unavailable reports and presents review stages without counts', () => {
-    expect(page.querySelector('h2')?.textContent).toBe('Hazard Management');
-    expect(page.querySelector('header p')?.textContent).toContain('Review hazard reports');
-    expect(page.querySelector('header')?.textContent).toContain('Live integration unavailable');
-    const status = page.querySelector('#hazards-availability[role="status"]')?.textContent;
-    expect(status).toContain('Hazard reports unavailable');
-    expect(status).not.toContain('contains no reports');
-    expect(Array.from(page.querySelectorAll('li'), (item) => item.textContent?.trim())).toEqual([
-      'Pending Verification', 'Verified', 'Resolved',
-    ]);
+  it('blocks a session without the configured grant', async () => {
+    session.update(value => ({ ...value!, permissions: [] }));
+    await open();
+    expect(page.textContent).toContain('Access denied');
+    http.expectNone(() => true);
   });
 
-  it('labels and disables search and status controls and prevents submission', () => {
-    const form = page.querySelector('form')!;
-    expect(form.getAttribute('aria-describedby')).toBe('hazards-availability');
-    expect(form.querySelector('label[for="hazards-query"]')?.textContent).toBe('Hazard reference');
-    expect(form.querySelector('label[for="hazards-status"]')?.textContent).toBe('Verification status');
-    expect(form.querySelector('#hazards-query:disabled')).not.toBeNull();
-    expect(form.querySelector('#hazards-status:disabled')).not.toBeNull();
-    expect(form.querySelector('button[type="submit"]:disabled')).not.toBeNull();
-    expect(form.dispatchEvent(new Event('submit', { cancelable: true }))).toBe(false);
+  it('loads pages and filters, and displays only the permitted fields from the detail response', async () => {
+    await open();
+    const list = http.expectOne(endpoint + '?page=1&pageSize=20');
+    expect(list.request.method).toBe('GET');
+    expect(list.request.withCredentials).toBe(true);
+    expect(list.request.headers.has('Authorization')).toBe(false);
+    expect(page.textContent).toContain('Loading');
+    list.flush({ items: [listReport], page: 1, pageSize: 20, totalCount: 21 });
+    await render();
+    expect(page.textContent).not.toContain('reporter-1');
+    expect(page.textContent).not.toContain('Fallen tree');
+    page.querySelector<HTMLButtonElement>('tbody button')!.click();
+    await render();
+    http.expectOne(endpoint + '/' + id).flush(report);
+    await render();
+    expect(page.textContent).toContain('reporter-1');
+    expect(page.textContent).toContain('Fallen tree');
+    expect(page.textContent).toContain('Available');
+    expect(page.textContent).not.toContain('private-object-key');
+    page.querySelector<HTMLButtonElement>('nav button:last-child')!.click();
+    await render();
+    http.expectOne(endpoint + '?page=2&pageSize=20').flush({ items: [], page: 2, pageSize: 20, totalCount: 0 });
+    await render();
+    expect(page.textContent).toContain('No hazard reports');
+    expect(page.textContent).not.toContain('Fallen tree');
+    const select = page.querySelector('select')!;
+    select.value = '2';
+    select.dispatchEvent(new Event('change'));
+    await render();
+    http.expectOne(endpoint + '?page=1&pageSize=20&status=2').flush(
+      { items: [], page: 1, pageSize: 20, totalCount: 0 },
+    );
   });
 
-  it('provides semantic report headers in a focusable scroll region without records', () => {
-    const table = page.querySelector('[role="region"][aria-label="Hazard reports table"][tabindex="0"] table')!;
-    expect(table.getAttribute('aria-describedby')).toBe('hazards-availability');
-    expect(Array.from(table.querySelectorAll('th[scope="col"]'), (header) => header.textContent)).toEqual([
-      'Hazard reference', 'Report status', 'Location', 'Reported at', 'Details',
-    ]);
-    expect(table.querySelectorAll('tbody tr')).toHaveLength(0);
+  for (const [status, message] of [
+    [401, 'Sign in again'], [403, 'Access denied'], [503, 'Hazard service unavailable'],
+    [500, 'could not be loaded'], [0, 'could not be reached'],
+  ] as const) {
+    it('displays the state for HTTP ' + status, async () => {
+      await open();
+      const request = http.expectOne({ method: 'GET', url: endpoint + '?page=1&pageSize=20' });
+      if (status === 0) request.error(new ProgressEvent('error'));
+      else request.flush(null, { status, statusText: 'Failure' });
+      await render();
+      expect(page.textContent).toContain(message);
+    });
+  }
+
+  it('rejects malformed rows', async () => {
+    await open();
+    http.expectOne(endpoint + '?page=1&pageSize=20').flush({
+      items: [{ ...listReport, status: 999 }], page: 1, pageSize: 20, totalCount: 1,
+    });
+    await render();
+    expect(page.textContent).toContain('could not be loaded');
+    expect(page.querySelector('tbody')).toBeNull();
   });
 
-  it('shows evidence and location access requirements and explains the documented warning rules', () => {
-    const details = page.querySelector('section[aria-labelledby="hazards-details-title"]')!;
-    expect(Array.from(details.querySelectorAll('h4'), (heading) => heading.textContent)).toEqual([
-      'Hazard overview', 'Report status and verification', 'Location details', 'Photo and evidence',
-      'Report and capture times', 'Traveler warnings', 'Verification and resolution history',
-      'Moderation decisions',
-    ]);
-    expect(details.textContent).toContain('authorized access to hazard details');
-    expect(details.textContent).toContain('authorized evidence access');
-    expect(details.textContent).toContain('within 1 km');
-    expect(details.textContent).toContain('photo capture time');
-    expect(details.textContent).toContain('24 hours after the stored report time');
-    expect(page.querySelector('img, video, canvas, iframe, time')).toBeNull();
+  it('refreshes the list and selected detail and clears both on session loss', async () => {
+    await open();
+    const pageUrl = endpoint + '?page=1&pageSize=20';
+    const payload = { items: [listReport], page: 1, pageSize: 20, totalCount: 1 };
+    http.expectOne({ method: 'GET', url: pageUrl }).flush(payload);
+    await render();
+    page.querySelector<HTMLButtonElement>('tbody button')!.click();
+    await render();
+    http.expectOne({ method: 'GET', url: endpoint + '/' + id }).flush(report);
+    await render();
+    [...page.querySelectorAll('button')].find(button => button.textContent === 'Refresh reports')!.click();
+    await render();
+    http.expectOne({ method: 'GET', url: pageUrl }).flush(payload);
+    http.expectOne({ method: 'GET', url: endpoint + '/' + id }).error(new ProgressEvent('error'));
+    await render();
+    expect(page.textContent).toContain('could not be reached');
+    expect(page.textContent).not.toContain('Fallen tree');
+    session.set(null);
+    await render();
+    expect(page.querySelector('tbody')).toBeNull();
+    expect(page.textContent).toContain('Sign in again');
   });
 
-  it('keeps Verify and Resolve disabled without requests on render or interaction', () => {
-    const group = page.querySelector('[role="group"][aria-describedby="hazard-review-status"]')!;
-    const actions = Array.from(group.querySelectorAll('button'));
-    expect(actions.map((button) => button.textContent?.trim())).toEqual(['Verify Hazard', 'Resolve Hazard']);
-    for (const action of actions) {
-      expect(action.disabled).toBe(true);
-      action.click();
-    }
-    expect(page.querySelectorAll('input:enabled, select:enabled, button:enabled')).toHaveLength(0);
-    TestBed.inject(HttpTestingController).expectNone(() => true);
+  it.each([
+    [401, 'Sign in again'], [403, 'Access denied'], [404, 'record was not found'],
+    [503, 'Hazard service unavailable'],
+  ])('shows hazard detail HTTP %s without displaying a record', async (status, message) => {
+    await open();
+    http.expectOne({ method: 'GET', url: endpoint + '?page=1&pageSize=20' }).flush(
+      { items: [listReport], page: 1, pageSize: 20, totalCount: 1 },
+    );
+    await render();
+    page.querySelector<HTMLButtonElement>('tbody button')!.click();
+    await render();
+    const panel = page.querySelector('[aria-labelledby="hazards-details-title"]')!;
+    expect(panel.textContent).toContain('Loading');
+    http.expectOne({ method: 'GET', url: endpoint + '/' + id }).flush(null, { status, statusText: 'Failure' });
+    await render();
+    expect(panel.textContent).toContain(message);
+    expect(panel.querySelector('dl')).toBeNull();
   });
 });

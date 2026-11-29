@@ -4,7 +4,7 @@
       <h2 id="trips-title">Trips &amp; Historical Routes</h2>
       <p>Review trip activity, completed routes, and safety-session summaries.</p>
     </div>
-    <span class="availability">Live integration unavailable</span>
+    <span class="availability">{{ live ? 'Scoped trip directory' : 'Live integration unavailable' }}</span>
   </header>
 
   <section aria-labelledby="trips-overview-title">
@@ -19,6 +19,42 @@
   <div class="review-grid">
     <section class="card panel" aria-labelledby="trips-activity-title">
       <h3 id="trips-activity-title">Trip activity</h3>
+      @if (live) {
+        <form (submit)="$event.preventDefault(); findTrip(reference.value)" aria-labelledby="trips-activity-title">
+          <label for="admin-trip-reference">Exact trip reference</label>
+          <input #reference id="admin-trip-reference" type="search" maxlength="36" autocomplete="off">
+          <button type="submit">Search</button>
+          <button type="button" (click)="findTrip(''); reference.value = ''">Show all granted trips</button>
+          <button type="button" (click)="goTo(page())">Refresh</button>
+        </form>
+        @if (invalidTrip()) { <p role="alert">Enter a valid trip ID.</p> }
+        @let state = result();
+        @switch (state.kind) {
+          @case ('loading') { <p role="status">{{ activityMessages.loading }}</p> }
+          @case ('denied') { <p role="status">Access denied for this trip directory or target.</p> }
+          @case ('error') { <p role="status">{{ activityMessages.error }}</p> }
+          @case ('unavailable') { <p role="status">{{ activityMessages.unavailable }}</p> }
+          @case ('ready') {
+            <ul>
+              @for (trip of state.data.items; track trip.tripId) {
+                <li>
+                  <button type="button" (click)="findTrip(trip.tripId); reference.value = trip.tripId">
+                    View trip {{ trip.tripId }}
+                  </button>
+                  <span>{{ draftStatuses[trip.draftStatus] }}</span>
+                </li>
+              } @empty { <li>No authorized trips were found on this page.</li> }
+            </ul>
+            @if (page() > 1 || state.data.hasNext) {
+              <nav aria-label="Trip directory pages">
+                <button type="button" (click)="goTo(page() - 1)" [disabled]="page() === 1">Previous</button>
+                <span>Page {{ page() }}</span>
+                <button type="button" (click)="goTo(page() + 1)" [disabled]="!state.data.hasNext">Next</button>
+              </nav>
+            }
+          }
+        }
+      } @else {
       <p class="activity-state" id="trips-activity-status" role="status">{{ activityMessages[activityState] }}</p>
 
       <form aria-labelledby="trips-activity-title" aria-describedby="trips-activity-status"
@@ -51,10 +87,16 @@
           <tbody></tbody>
         </table>
       </div>
+      }
     </section>
 
     <section class="card panel" aria-labelledby="trips-details-title">
       <h3 id="trips-details-title">Trip details</h3>
+      @let details = result();
+      @if (selected() && details.kind === 'ready' && details.data.items[0]; as trip) {
+        <dl class="detail"><dt>Trip reference</dt><dd>{{ trip.tripId }}</dd>
+          <dt>Trip status</dt><dd>{{ draftStatuses[trip.draftStatus] }}</dd></dl>
+      }
       <div class="detail">
         <h4>Trip overview</h4>
         <p>Trip references and details require access to the Admin trip catalog.</p>

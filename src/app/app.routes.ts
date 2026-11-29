@@ -24,7 +24,7 @@ const shellChildren: Routes = [
 ];
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'preview' },
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', title: 'Login - Wayhunter Admin', loadComponent: () => import('./features/authentication/login.page').then(m => m.LoginPage) },
   {
     path: 'preview',
@@ -39,7 +39,7 @@ export const routes: Routes = [
       },
     ],
   },
-  // Real admin pages are deliberately inaccessible until M1 implements auth+RBAC.
-  { path: 'admin', canMatch: [authRequiredGuard], component: AdminShell, children: shellChildren },
+  { path: 'admin', canMatch: [authRequiredGuard], canActivateChild: [authRequiredGuard],
+    component: AdminShell, children: shellChildren },
   { path: '**', redirectTo: 'login' },
 ];

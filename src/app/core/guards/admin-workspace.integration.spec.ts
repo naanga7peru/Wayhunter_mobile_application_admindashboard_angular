@@ -271,7 +271,7 @@ describe('Admin workspace integration', () => {
   });
 
   it('only checks Dashboard health on demand and keeps Admin access denied after success and failure', async () => {
-    const harness = await RouterTestingHarness.create('/');
+    const harness = await RouterTestingHarness.create('/preview/dashboard');
     const router = TestBed.inject(Router);
     const http = TestBed.inject(HttpTestingController);
     const healthUrl = `${environment.apiBaseUrl}/health`;

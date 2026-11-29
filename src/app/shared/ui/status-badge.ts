@@ -10,7 +10,7 @@ export type StatusTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
   template: '{{ label() }}',
   styles: `
     :host {
-      display: inline-block; padding: .25rem .65rem; border-radius: 999px;
+      display: inline-block; padding: .25rem .65rem; border-radius: 999px; border: 1px solid currentColor;
       background: var(--neutral-bg); color: var(--muted); font-size: .8125rem; font-weight: 700;
       overflow-wrap: anywhere;
     }

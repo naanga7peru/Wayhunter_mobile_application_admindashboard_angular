@@ -11,7 +11,7 @@ const queueMessages = {
   empty: 'No applications have been submitted.',
   unavailable: 'Verification queue unavailable. Protected Admin access and Hunter Verification APIs are required.',
   error: 'Verification applications could not be loaded.',
-  unauthorized: 'Your session does not have access to verification applications.',
+  unauthorized: 'Access denied. Your session does not have access to verification applications.',
   ready: 'Pending applications loaded.',
   'no-results': 'No applications match the current filters.',
 } as const;
@@ -47,9 +47,14 @@ export class HunterVerificationPage {
   );
 
   ngOnInit(): void {
-    if (!this.live) return;
+    if (this.live) this.refreshQueue();
+  }
+
+  protected refreshQueue(): void {
+    this.rows.set([]);
+    this.page.set(0);
     this.queueState.set('loading');
-    this.injector.get(AdminHunterApiService).listPending().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.injector.get(AdminHunterApiService).listPending(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: rows => {
         this.rows.set(rows);
         this.queueState.set(rows.length ? 'ready' : 'empty');

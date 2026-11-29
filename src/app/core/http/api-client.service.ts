@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, InjectionToken } from '@angular/core';
-import { catchError, defer, Observable, throwError } from 'rxjs';
+import { inject, Injectable, InjectionToken, Injector } from '@angular/core';
+import { catchError, defer, Observable, throwError, timeout } from 'rxjs';
+import { AdminBrowserAuthService } from '../auth/admin-browser-auth.service';
 import { environment } from '../../../environments/environment';
 import { AdminAccessService } from '../permissions/admin-access.service';
 import { normalizeApiError } from './api-error';
@@ -38,11 +39,12 @@ export const ADMIN_HAZARD_ACTION_ACCESS = new InjectionToken<HazardActionAccess>
 @Injectable({ providedIn: 'root' })
 export class ApiClientService {
   private readonly http = inject(HttpClient);
+  private readonly injector = inject(Injector);
   private readonly adminAccess = inject(AdminAccessService);
   private readonly hazardActionAccess = inject(ADMIN_HAZARD_ACTION_ACCESS);
 
-  getHealth(): Observable<HealthResponse> {
-    return this.request<HealthResponse>('GET', '/health');
+  getHealth(sameOrigin = false): Observable<HealthResponse> {
+    return this.request<HealthResponse>('GET', '/health', undefined, sameOrigin ? '' : environment.apiBaseUrl);
   }
 
   getAdminRead<T>(path: `/api/admin/${string}`): Observable<T> {
@@ -52,6 +54,19 @@ export class ApiClientService {
       }
 
       return this.request<T>('GET', path);
+    });
+  }
+
+  getBrowserAdminRead<T>(path: `/api/admin/${string}`, permission: string): Observable<T> {
+    return defer(() => {
+      const session = this.injector.get(AdminBrowserAuthService).session();
+      if (!session?.permissions.includes(permission) || Date.parse(session.expiresAtUtc) <= Date.now()) {
+        throw new AdminReadBlockedError();
+      }
+      return this.http.get<T>(path, { withCredentials: true }).pipe(
+        timeout(10_000),
+        catchError(error => throwError(() => normalizeApiError(error))),
+      );
     });
   }
 
@@ -73,9 +88,9 @@ export class ApiClientService {
     });
   }
 
-  private request<T>(method: 'GET' | 'POST', path: string, body?: object | null): Observable<T> {
+  private request<T>(method: 'GET' | 'POST', path: string, body?: object | null, baseUrl = environment.apiBaseUrl): Observable<T> {
     return this.http
-      .request<T>(method, `${environment.apiBaseUrl}${path}`, { body })
+      .request<T>(method, `${baseUrl}${path}`, { body })
       .pipe(catchError((error: unknown) => throwError(() => normalizeApiError(error))));
   }
 }

@@ -5,7 +5,7 @@ const stateStyles = `
   :host { display: block; }
   .state {
     margin: 0; padding: 1rem; border: 1px solid var(--line);
-    border-radius: var(--radius-control); background: var(--neutral-bg); color: var(--muted);
+    border-inline-start: 3px solid var(--gold); border-radius: var(--radius-control); background: var(--warm-ivory); color: var(--muted);
     overflow-wrap: anywhere;
   }
 `;
@@ -44,7 +44,7 @@ export class UiEmptyState {
     }
   `,
   styles: [stateStyles, `
-    .state { background: var(--danger-bg); color: var(--danger-ink); }
+    .state { border-inline-start-color: var(--danger-ink); background: var(--danger-bg); color: var(--danger-ink); }
     button { margin-block-start: .75rem; }
   `],
 })

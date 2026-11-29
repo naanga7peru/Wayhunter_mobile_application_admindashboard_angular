@@ -49,7 +49,8 @@ export interface TableColumn<Row> {
     caption { text-align: start; font-weight: 700; }
     th, td { border-block-start: 1px solid var(--line); text-align: start; }
     th { background: var(--table-header, var(--neutral-bg)); color: var(--ink); }
-    tbody tr:nth-child(odd) { background: var(--table-row, transparent); }
+    tbody tr:nth-child(odd) { background: var(--table-row, var(--warm-ivory)); }
+    tbody tr:hover { background: var(--wash); }
     th:last-child, td:last-child { text-align: var(--table-last-align, start); }
   `,
 })

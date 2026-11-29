@@ -16,7 +16,7 @@
 .intro > div:first-child { display: grid; gap: .45rem; justify-items: start; }
 .intro-title {
   margin: 0;
-  font: 400 clamp(2.2rem, 4vw, 3.25rem)/1.05 Georgia, serif;
+  font: 400 clamp(2.2rem, 4vw, 3.25rem)/1.05 var(--heading-font);
   letter-spacing: -.045em;
 }
 .muted { color: var(--muted); margin: 0; }
@@ -64,7 +64,7 @@
 .district-cell { padding: .55rem .35rem; text-align: start; border-block-end: 1px solid var(--line); }
 .trip-count { width: 60%; }
 .district-track { background: var(--line); border-radius: .25rem; }
-.district-fill { display: block; height: .5rem; background: var(--blue); border-radius: inherit; }
+.district-fill { display: block; height: .5rem; background: var(--gold-gradient); border-radius: inherit; }
 
 .activity-summary, .review-list { list-style: none; padding: 0; }
 .activity-summary { margin: 0 0 .85rem; display: flex; flex-wrap: wrap; gap: .45rem; }

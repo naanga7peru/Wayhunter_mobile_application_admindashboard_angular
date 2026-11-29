@@ -36,11 +36,11 @@ describe('Browser route titles', () => {
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('sets the Login title and retains the sign-in heading', async () => {
+  it('sets the Login title and shows the uppercase WAYHUNTER ADMIN heading', async () => {
     const harness = await RouterTestingHarness.create('/login');
 
     expect(TestBed.inject(Title).getTitle()).toBe('Login - Wayhunter Admin');
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Wayhunter Admin Sign In');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('WAYHUNTER ADMIN');
   });
 
   it.each(modulePages)('sets the title and retains the shell heading for %s', async (path, title, heading) => {
@@ -78,7 +78,7 @@ describe('Browser route titles', () => {
     await harness.navigateByUrl('/admin/users');
     expect(TestBed.inject(Router).url).toBe('/login');
     expect(title.getTitle()).toBe('Login - Wayhunter Admin');
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Wayhunter Admin Sign In');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('WAYHUNTER ADMIN');
   });
 
   it('sets the Login title when production blocks a preview deep link', async () => {

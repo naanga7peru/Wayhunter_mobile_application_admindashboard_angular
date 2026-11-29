@@ -6,7 +6,7 @@
   padding: clamp(1rem, 4vw, 2.2rem);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
-  background: radial-gradient(ellipse at 85% 0%, #dbe7ff, transparent 72%), var(--glass);
+  background: radial-gradient(ellipse at 85% 0%, var(--wash), transparent 72%), var(--glass);
   box-shadow: var(--panel-shadow);
 }
 
@@ -30,7 +30,7 @@ section > h2 { margin: 0 0 .4rem; font-size: 1.2rem; }
 .request-table th, .request-table td { padding: .6rem .75rem; text-align: start; }
 .request-table thead { background: var(--neutral-bg); }
 .request-table tbody tr { border-block-start: 1px solid var(--line); }
-.request-table tbody tr:hover { background: #f5f8ff; }
+.request-table tbody tr:hover { background: var(--warm-ivory); }
 .request-table button, .request-table wh-status-badge { white-space: nowrap; }
 
 .details, .decision {

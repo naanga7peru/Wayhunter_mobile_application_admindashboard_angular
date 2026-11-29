@@ -1,4 +1,36 @@
 <div class="reports">
+@if (authenticatedWorkspace) {
+  <header class="intro"><h2>Reports &amp; Analytics</h2></header>
+  <wh-card heading="Unavailable">
+    <p role="status">A Backend cross-module reporting API is unavailable.</p>
+  </wh-card>
+  <wayhunter-admin-real-data-overview />
+  <wh-card heading="Coins operations">
+    <button whButton variant="outline" (click)="refreshCoins.next()" [disabled]="coinOperations().kind === 'loading'">
+      Refresh Coins operations
+    </button>
+    @if (coinOperations(); as report) {
+      @switch (report.kind) {
+        @case ('loading') { <p role="status">Loading Coins operations…</p> }
+        @case ('denied') { <p role="status">Access denied. Your session cannot read Coins reports.</p> }
+        @case ('error') { <p role="status">Coins operations could not be loaded.</p> }
+        @case ('unavailable') { <p role="status">Coins operations are unavailable.</p> }
+        @case ('ready') {
+          <dl class="stats">
+            <div><dt>Minted Coins</dt><dd>{{ report.data.mintedCoins | number }}</dd></div>
+            <div><dt>Debited Coins</dt><dd>{{ report.data.debitedCoins | number }}</dd></div>
+            <div><dt>Currently reserved Coins</dt><dd>{{ report.data.currentReservedCoins | number }}</dd></div>
+            <div><dt>Released reservation Coins</dt><dd>{{ report.data.releasedReservationCoins | number }}</dd></div>
+            <div><dt>Pending voucher requests</dt><dd>{{ report.data.pendingVoucherRequests | number }}</dd></div>
+            <div><dt>Approved unissued requests</dt><dd>{{ report.data.approvedUnissuedRequests | number }}</dd></div>
+            <div><dt>Failed issuances</dt><dd>{{ report.data.failedIssuances | number }}</dd></div>
+            <div><dt>Reconciliation exceptions</dt><dd>{{ report.data.reconciliationExceptionCount | number }}</dd></div>
+          </dl>
+        }
+      }
+    }
+  </wh-card>
+} @else {
   <header class="intro">
     <div class="badges">
       <wh-status-badge tone="info" label="ADM-15 / M7" />
@@ -126,4 +158,5 @@
       <wayhunter-report-trend label="Selected report activity" [granularity]="granularity()" [points]="[]" />
     }
   }
+}
 </div>

@@ -1,9 +1,12 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { NgTemplateOutlet, DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { catchError, defaultIfEmpty, defer, map, of, Subject, switchMap, take, timeout } from 'rxjs';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, defaultIfEmpty, defer, distinctUntilChanged, map, Observable, of, startWith, Subject, switchMap, take, timeout } from 'rxjs';
+import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
+import { AdminDashboardApiService, AdminDashboardOverview, DASHBOARD_OVERVIEW_PERMISSION } from './data-access/admin-dashboard-api.service';
 import { ApiClientService } from '../../core/http/api-client.service';
+import { AdminDashboardKpiApiService } from './data-access/admin-dashboard-kpi-api.service';
 import { UiButton } from '../../shared/ui/button';
 import { UiCard } from '../../shared/ui/card';
 import { TableColumn, UiDataTable } from '../../shared/ui/data-table';
@@ -14,6 +17,12 @@ import { UiEmptyState, UiErrorState, UiLoadingState } from '../../shared/ui/stat
 import { DASHBOARD_DEMO_SOURCE, dashboardFixtureCoverage } from './data-access/dashboard-demo';
 import { ActivityStatus, DashboardActivity, DashboardRange, DashboardSnapshot, DashboardState } from './models/dashboard-view';
 
+interface LiveCountState {
+  readonly scope: string;
+  readonly value?: number;
+  readonly loading: boolean;
+}
+
 const activityTones: Record<ActivityStatus, StatusTone> = {
   'Completed': 'success',
   'Pending review': 'warning',
@@ -23,13 +32,86 @@ const activityTones: Record<ActivityStatus, StatusTone> = {
 @Component({
   standalone: true,
   selector: 'wayhunter-dashboard-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, UiButton, UiCard, UiDataTable, UiEmptyState, UiErrorState,
+  imports: [NgTemplateOutlet, DatePipe, DecimalPipe, RouterLink, UiButton, UiCard, UiDataTable, UiEmptyState, UiErrorState,
     UiFilterSelect, UiLoadingState, UiStatusBadge, DashboardChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard-metrics.scss', './dashboard.page.scss'],
 })
 export class DashboardPage {
+  protected readonly authenticatedWorkspace = inject(ActivatedRoute, { optional: true })?.parent?.routeConfig?.path === 'admin';
+  private readonly browserAuth = this.authenticatedWorkspace ? inject(AdminBrowserAuthService) : null;
+  private readonly dashboardApi = this.authenticatedWorkspace ? inject(AdminDashboardApiService) : null;
+  private readonly kpiApi = this.authenticatedWorkspace ? inject(AdminDashboardKpiApiService) : null;
+  private readonly permittedUser = computed(() => {
+    const session = this.browserAuth?.session();
+    return session?.permissions.includes(DASHBOARD_OVERVIEW_PERMISSION) ? session.userId : null;
+  });
+  private readonly overviewState = toSignal(toObservable(this.permittedUser).pipe(
+    distinctUntilChanged(),
+    switchMap(userId => userId && this.dashboardApi
+      ? this.dashboardApi.readOverview().pipe(
+          map(overview => ({ userId, overview })),
+          startWith({ userId, overview: undefined }),
+          catchError(() => of({ userId, overview: null })),
+        )
+      : of(null)),
+  ), { initialValue: null });
+  protected readonly liveOverview = computed(() => {
+    const state = this.overviewState();
+    return state && state.userId === this.permittedUser() ? state.overview : null;
+  });
+  // Each source is separately authorized. A missing grant, 403, 503 or malformed
+  // response is Unavailable, NEVER a fabricated zero or stale prior-Admin value.
+  private readonly hunterReviews = this.liveCount(
+    'hunter.verification.read', () => this.kpiApi!.pendingHunterReviews());
+  private readonly gameReviews = this.liveCount(
+    'games.creation-queue.read', () => this.kpiApi!.pendingGameCreationReviews());
+  private readonly voucherRequests = this.liveCount(
+    'coins.reports.read', () => this.kpiApi!.pendingVoucherRequests());
+
+  private liveCount(permission: string, fetch: () => Observable<number>) {
+    const scope = computed(() => {
+      const session = this.browserAuth?.session();
+      return session?.permissions.includes(permission)
+        ? `${session.userId}:${session.expiresAtUtc}` : null;
+    });
+    return toSignal(toObservable(scope).pipe(
+      distinctUntilChanged(),
+      switchMap(current => {
+        if (!current) return of<LiveCountState | null>(null);
+        const loading: LiveCountState = { scope: current, loading: true };
+        return fetch().pipe(
+          map((value): LiveCountState => {
+            if (!Number.isSafeInteger(value) || value < 0) throw new Error('Invalid KPI count.');
+            return { scope: current, value, loading: false };
+          }),
+          startWith(loading),
+          catchError(() => of<LiveCountState>({ scope: current, loading: false })),
+        );
+      }),
+    ), { initialValue: null });
+  }
+
+  private currentCount(state: LiveCountState | null, permission: string) {
+    const session = this.browserAuth?.session();
+    if (!session?.permissions.includes(permission) ||
+        state?.scope !== `${session.userId}:${session.expiresAtUtc}`) {
+      return { value: undefined, loading: false };
+    }
+    return { value: state.value, loading: state.loading };
+  }
+
+  protected readonly liveMetrics = computed(() => {
+    const overview: AdminDashboardOverview | null | undefined = this.liveOverview();
+    return [
+      { label: 'Active verified accounts', value: overview?.activeVerifiedAccounts, loading: overview === undefined },
+      { label: 'Active trips', value: overview?.activeTrips, loading: overview === undefined },
+      { label: 'Pending Hunter reviews', ...this.currentCount(this.hunterReviews(), 'hunter.verification.read') },
+      { label: 'Pending game creation reviews', ...this.currentCount(this.gameReviews(), 'games.creation-queue.read') },
+      { label: 'Pending voucher requests', ...this.currentCount(this.voucherRequests(), 'coins.reports.read') },
+    ];
+  });
   private readonly api = inject(ApiClientService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly range = signal<DashboardRange>('7');
@@ -108,7 +190,7 @@ export class DashboardPage {
       }
       this.state.set(state);
     });
-    this.loadSamples();
+    if (!this.authenticatedWorkspace) this.loadSamples();
   }
 
   protected selectRange(value: string): void {
@@ -120,13 +202,14 @@ export class DashboardPage {
   }
 
   protected loadSamples(): void {
+    if (this.authenticatedWorkspace) return;
     this.loads.next(this.range());
   }
 
   protected checkBackend(): void {
     if (this.checkingBackend()) return;
     this.backendStatus.set('Checking backend');
-    this.api.getHealth().pipe(
+    this.api.getHealth(this.authenticatedWorkspace).pipe(
       timeout({ first: 5000 }),
       map(health => health?.service === 'Wayhunter.Api' && health.status === 'ok'
         ? 'Backend connected' : 'Backend unavailable'),

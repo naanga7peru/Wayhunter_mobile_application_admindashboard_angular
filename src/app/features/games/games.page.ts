@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, Injector, isDevMode, PendingTasks, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, Injector, isDevMode, PendingTasks, signal, untracked } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
 import { AdminReadBlockedError } from '../../core/http/api-client.service';
 import { ApiError } from '../../core/http/api-error';
 import { UiButton } from '../../shared/ui/button';
@@ -16,7 +17,7 @@ import { GamesManagementFoundation } from './management/games-management-foundat
 type QueueState =
   | { kind: 'loading' }
   | { kind: 'error'; message: string; retry: boolean }
-  | { kind: 'ready'; items: readonly GameAdminQueueItemDto[] };
+  | { kind: 'ready'; items: readonly GameAdminQueueItemDto[]; hasNext: boolean };
 
 @Component({
   standalone: true,
@@ -38,7 +39,14 @@ export class GamesPage {
   protected readonly demoPreview = isDevMode() && this.workspace === 'preview';
   protected readonly live = this.workspace === 'admin';
   protected readonly state = signal<QueueState>({ kind: 'loading' });
+  private readonly auth = this.live ? inject(AdminBrowserAuthService) : null;
+  private readonly queueActor = computed(() => {
+    const session = this.auth?.session();
+    return session?.permissions.includes('games.creation-queue.read') ? session.userId : null;
+  });
   protected readonly search = signal('');
+  private appliedSearch = '';
+  private loadRevision = 0;
   protected readonly page = signal(0);
   protected readonly pageSize = 20;
   private readonly selectedId = signal<string | null>(null);
@@ -62,6 +70,7 @@ export class GamesPage {
   protected readonly filtered = computed(() => {
     const state = this.state();
     if (state.kind !== 'ready') return [];
+    if (this.live) return state.items;
     const query = this.search().trim().toLowerCase();
     return state.items.filter(item =>
       [item.gameTitle, item.creatorNameSnapshot, item.creatorUserId].some(value =>
@@ -72,25 +81,39 @@ export class GamesPage {
   protected readonly selected = computed(() =>
     this.filtered().find(item => item.gameId === this.selectedId()),
   );
-  protected readonly visible = computed(() => this.live
-    ? this.filtered().slice(this.page() * this.pageSize, (this.page() + 1) * this.pageSize)
-    : this.filtered(),
-  );
 
+  constructor() {
+    if (!this.live) return;
+    effect(() => {
+      const actor = this.queueActor();
+      untracked(() => {
+        this.selectedId.set(null);
+        if (actor) {
+          this.changePage(0);
+        } else {
+          this.loadRevision++;
+          this.state.set({ kind: 'error', retry: false, message: 'Your session does not have access to game submissions.' });
+        }
+      });
+    });
+  }
   ngOnInit(): void {
-    if (this.demoPreview || this.live) this.load();
+    if (this.demoPreview) this.load();
   }
 
   protected load(): void {
     if (!this.demoPreview && !this.live) return;
+    const revision = ++this.loadRevision;
     this.state.set({ kind: 'loading' });
     this.pendingTasks.run(async () => {
       try {
-        const items = this.demoPreview
-          ? await this.source()
-          : await firstValueFrom(this.injector.get(AdminGamesQueueApiService).list());
-        this.state.set({ kind: 'ready', items });
+        const result = this.demoPreview
+          ? { items: await this.source(), hasNext: false }
+          : await firstValueFrom(this.injector.get(AdminGamesQueueApiService)
+            .listBrowser(this.page() + 1, this.pageSize, this.appliedSearch));
+        if (revision === this.loadRevision) this.state.set({ kind: 'ready', ...result });
       } catch (error) {
+        if (revision !== this.loadRevision) return;
         const denied = error instanceof AdminReadBlockedError ||
           (error instanceof ApiError && [401, 403].includes(error.status));
         const unavailable = error instanceof ApiError && error.status === 503;
@@ -108,7 +131,7 @@ export class GamesPage {
 
   protected updateSearch(value: string): void {
     this.search.set(value);
-    if (this.live) this.changePage(0);
+    if (this.live) return;
     if (!this.selected()) {
       this.selectedId.set(null);
       this.detailsTrigger = undefined;
@@ -120,6 +143,12 @@ export class GamesPage {
     this.selectedId.set(null);
     this.detailsTrigger = undefined;
     this.page.set(page);
+    this.load();
+  }
+
+  protected applySearch(): void {
+    this.appliedSearch = this.search().trim();
+    this.changePage(0);
   }
 
   protected showDetails(item: GameAdminQueueItemDto, trigger: HTMLButtonElement, heading: HTMLElement): void {

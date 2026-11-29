@@ -21,6 +21,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'dan
       display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
       min-height: 44px; border-radius: var(--radius-control);
     }
+    :host([data-variant="primary"]:not(:disabled)) { border-color: var(--royal-blue); }
+    :host([data-variant="primary"]:hover:not(:disabled)) { border-color: var(--gold); }
     :host([data-variant="secondary"]) { background: var(--wash); color: var(--accent); }
     :host([data-variant="outline"]) {
       border-color: var(--control-border); background: var(--surface); color: var(--accent);

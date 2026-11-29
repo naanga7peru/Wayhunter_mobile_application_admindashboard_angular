@@ -1,9 +1,16 @@
-﻿import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, isDevMode,
   OnDestroy, OnInit, signal, viewChild,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Subject } from 'rxjs';
+import { AdminBrowserAuthService, AdvertisementDraftInput, advertisementDraftPermission, advertisementStatusPermission } from '../../core/auth/admin-browser-auth.service';
+import { hasInitiatingAdminAccess } from '../../core/auth/admin-write-context';
+import { scopedAdminRead } from '../../core/http/admin-read-state';
+import { AdminAdvertisementsApiService, AdvertisementDto } from './data-access/admin-advertisements-api.service';
 import { UiButton } from '../../shared/ui/button';
 import { UiCard } from '../../shared/ui/card';
 import { TableColumn, UiDataTable } from '../../shared/ui/data-table';
@@ -47,6 +54,95 @@ function filterOptions(label: string, values: readonly string[]): readonly Filte
   styleUrl: './advertisements.page.scss',
 })
 export class AdvertisementsPage implements OnInit, OnDestroy {
+  protected readonly authenticatedWorkspace = inject(ActivatedRoute, { optional: true })?.parent?.routeConfig?.path === 'admin';
+  private readonly browserAuth = this.authenticatedWorkspace ? inject(AdminBrowserAuthService) : null;
+  protected readonly canCreateDraft = computed(() => this.browserAuth?.session()?.permissions.includes(advertisementDraftPermission) === true);
+  protected readonly savingDraft = signal(false);
+  protected readonly draftMessage = signal('');
+  protected readonly canChangeStatus = computed(() =>
+    this.browserAuth?.session()?.permissions.includes(advertisementStatusPermission) === true);
+  protected readonly changingStatus = signal(false);
+  protected readonly statusMessage = signal('');
+  protected readonly liveStatusLabels = ['Draft', 'Active', 'Paused', 'Archived'] as const;
+  private statusOperation?: { key: string; id: string };
+  private draftOperation?: { subject: string; payload: string; id: string };
+  protected readonly refreshInventory = new Subject<void>();
+  protected readonly inventory = this.authenticatedWorkspace
+    ? this.connectInventory(inject(AdminAdvertisementsApiService))
+    : null;
+
+  private connectInventory(api: AdminAdvertisementsApiService) {
+    return toSignal(scopedAdminRead('advertisements.read', api.list(true), this.refreshInventory), { requireSync: true });
+  }
+
+  protected async changeLiveStatus(row: AdvertisementDto, status: 1 | 2 | 3): Promise<void> {
+    const actor = this.browserAuth?.session()?.userId;
+    if (!actor || !this.canChangeStatus() || this.changingStatus()) return;
+    const key = JSON.stringify([actor, row.id, row.status, status]);
+    if (this.statusOperation?.key !== key) {
+      this.statusOperation = { key, id: crypto.randomUUID() };
+    }
+    this.changingStatus.set(true);
+    this.statusMessage.set('');
+    try {
+      await this.browserAuth!.changeAdvertisementStatus(row.id, row.status, status, this.statusOperation.id, actor);
+      if (!hasInitiatingAdminAccess(this.browserAuth?.session(), actor, advertisementStatusPermission)) return;
+      this.statusOperation = undefined;
+      this.statusMessage.set('Advertisement status updated.');
+      this.refreshInventory.next();
+    } catch (error) {
+      if (this.browserAuth?.session()?.userId !== actor) return;
+      if (error instanceof HttpErrorResponse) {
+        const message = error.error?.message;
+        if (error.status >= 400 && error.status < 500) this.statusOperation = undefined;
+        if (error.status === 401 || error.status === 403 || error.status === 409) {
+          await this.browserAuth!.verify();
+          this.refreshInventory.next();
+        }
+        this.statusMessage.set(typeof message === 'string' ? message
+          : error.status === 401 || error.status === 403 ? 'Advertisement status access is unavailable.'
+          : 'The status change could not be confirmed. Retry the same action.');
+      } else {
+        this.statusMessage.set('The status change could not be confirmed. Retry the same action.');
+      }
+    } finally {
+      this.changingStatus.set(false);
+    }
+  }
+
+  protected async submitDraft(form: HTMLFormElement): Promise<void> {
+    const actor = this.browserAuth?.session()?.userId;
+    if (!actor || !this.canCreateDraft() || this.savingDraft()) return;
+    const fields = new FormData(form);
+    const value = (name: string) => String(fields.get(name) ?? '').trim();
+    const draft: AdvertisementDraftInput = {
+      title: value('title'), imageUrl: value('imageUrl'), destinationUrl: value('destinationUrl') || null,
+      startAtUtc: value('startAtUtc'), endAtUtc: value('endAtUtc'), placement: Number(value('placement')),
+    };
+    const payload = JSON.stringify(draft);
+    if (this.draftOperation?.subject !== actor || this.draftOperation.payload !== payload) {
+      this.draftOperation = { subject: actor, payload, id: crypto.randomUUID() };
+    }
+    this.savingDraft.set(true);
+    this.draftMessage.set('');
+    try {
+      await this.browserAuth!.createAdvertisementDraft(draft, this.draftOperation.id, actor);
+      if (!hasInitiatingAdminAccess(this.browserAuth?.session(), actor, advertisementDraftPermission)) return;
+      this.draftOperation = undefined;
+      form.reset();
+      this.draftMessage.set('Draft created.');
+      this.refreshInventory.next();
+    } catch (error) {
+      if (this.browserAuth?.session()?.userId !== actor) return;
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      this.draftMessage.set(status === 400 ? 'Check the draft fields and UTC dates.'
+        : status === 401 || status === 403 ? 'You no longer have access to create drafts.'
+        : status === 409 ? 'This draft submission conflicts with an earlier request.'
+        : 'Draft creation could not be confirmed. Retry with the same details.');
+    } finally {
+      this.savingDraft.set(false);
+    }
+  }
   private readonly source = inject(AdvertisementsDemoSource);
   private readonly injector = inject(Injector);
   private readonly detailsHeading = viewChild<ElementRef<HTMLElement>>('detailsHeading');
@@ -131,7 +227,7 @@ export class AdvertisementsPage implements OnInit, OnDestroy {
   ];
 
   ngOnInit(): void {
-    void this.load();
+    if (!this.authenticatedWorkspace) void this.load();
   }
 
   ngOnDestroy(): void {
@@ -139,6 +235,7 @@ export class AdvertisementsPage implements OnInit, OnDestroy {
   }
 
   protected async load(): Promise<void> {
+    if (this.authenticatedWorkspace) return;
     this.state.set({ kind: 'loading' });
     try {
       this.state.set({ kind: 'ready', snapshot: await this.source.load() });

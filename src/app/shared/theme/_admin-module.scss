@@ -1,22 +1,7 @@
-// Scope the shared presentation layer to the 14 modules in this rollout.
-$module-hosts: wayhunter-hunter-verification-page,
-  wayhunter-advertisements-page,
-  wayhunter-places-page,
-  wayhunter-trips-historical-routes-page,
-  wayhunter-hazards-page,
-  wayhunter-group-trips-page,
-  wayhunter-games-page,
-  wayhunter-coins-rewards-page,
-  wayhunter-merchants-voucher-inventory-page,
-  wayhunter-redemptions-settlements-page,
-  wayhunter-campaigns-page,
-  wayhunter-reports-analytics-page,
-  wayhunter-notifications-page,
-  wayhunter-settings-security-audit-page;
-
 @mixin apply {
-  .admin-shell .page-content :is(#{$module-hosts}) {
+  .admin-shell .page-content {
     color: var(--ink);
+    overflow-wrap: anywhere;
 
     :is(.hero, .intro) {
       padding: clamp(1rem, 2.6vw, 1.75rem);
@@ -29,7 +14,7 @@ $module-hosts: wayhunter-hunter-verification-page,
 
     :is(.hero, .intro) h2 {
       color: var(--navy);
-      font-family: Georgia, 'Times New Roman', serif;
+      font-family: var(--heading-font);
       font-size: clamp(1.5rem, 3vw, 2.25rem);
       font-weight: 400;
       letter-spacing: -.035em;
@@ -50,9 +35,7 @@ $module-hosts: wayhunter-hunter-verification-page,
       box-shadow: var(--panel-shadow);
     }
 
-    wh-card { color: var(--ink); }
-
-    :is(.metrics, .kpis, .overview-grid, .stages) :is(.card, wh-card):first-child {
+    :is(.metrics, .kpis, .overview-grid, .stages) :is(.card, wh-card) {
       border-block-start: 2px solid var(--gold);
     }
 
@@ -78,7 +61,7 @@ $module-hosts: wayhunter-hunter-verification-page,
       line-height: 1.55;
     }
 
-    :is(.table-scroll, wh-data-table .scroll) {
+    :is(.table-scroll, wh-data-table .scroll, .district-table-scroll) {
       max-width: 100%;
       overflow-x: auto;
       border: 1px solid var(--line);
@@ -86,7 +69,7 @@ $module-hosts: wayhunter-hunter-verification-page,
       background: var(--glass);
     }
 
-    :is(.table-scroll, wh-data-table .scroll):focus-visible {
+    :is(.table-scroll, wh-data-table .scroll, .district-table-scroll):focus-visible {
       outline: 3px solid var(--accent);
       outline-offset: 2px;
     }
@@ -102,7 +85,8 @@ $module-hosts: wayhunter-hunter-verification-page,
     tbody tr { border-block-start-color: var(--line); }
     tbody tr:hover { background: var(--wash); }
 
-    :is(input, select, textarea) {
+    :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+      max-width: 100%;
       min-width: 0;
       min-height: 44px;
       border: 1px solid var(--control-border);
@@ -125,19 +109,22 @@ $module-hosts: wayhunter-hunter-verification-page,
       cursor: not-allowed;
     }
 
-    button:not(:disabled):not(.title-button):not([data-variant='outline']):not([data-variant='ghost']):not([data-variant='secondary']):not([data-variant='danger']) {
-      border-color: var(--navy);
-      border-radius: var(--radius-control);
-      background: var(--navy);
-      color: var(--glass);
-      font-weight: 700;
-      transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
-    }
+    :is(input, select, textarea)[aria-invalid='true'] { border-color: var(--danger-ink); }
+    :is(input[type='checkbox'], input[type='radio'], input[type='range']) { accent-color: var(--royal-blue); }
 
-    button:not(:disabled):not(.title-button):not([data-variant='outline']):not([data-variant='ghost']):not([data-variant='secondary']):not([data-variant='danger']):hover {
-      border-color: var(--accent-hover);
-      background: var(--accent-hover);
+    dialog {
+      max-width: min(42rem, calc(100% - 2rem));
+      max-height: calc(100dvh - 2rem);
+      padding: clamp(1rem, 3vw, 2rem);
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-block-start: 3px solid var(--gold);
+      border-radius: var(--radius-panel);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--panel-shadow);
     }
+    dialog::backdrop { background: rgb(6 27 64 / 65%); }
 
     button:focus-visible,
     a:focus-visible,
@@ -159,7 +146,7 @@ $module-hosts: wayhunter-hunter-verification-page,
 
     @media (max-width: 46rem) {
       :is(.filters, .toolbar, .intake, .decision-actions, .editor-actions) { min-width: 0; }
-      :is(.table-scroll, wh-data-table .scroll) { overscroll-behavior-inline: contain; }
+      :is(.table-scroll, wh-data-table .scroll, .district-table-scroll) { overscroll-behavior-inline: contain; }
     }
 
     @media (prefers-reduced-motion: reduce) {

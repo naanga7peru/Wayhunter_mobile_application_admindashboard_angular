@@ -1,4 +1,9 @@
-﻿import { DecimalPipe } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Observable, Subject } from 'rxjs';
+import { scopedAdminRead } from '../../core/http/admin-read-state';
+import { AdminCoinsApiService } from './data-access/admin-coins-api.service';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { UiButton } from '../../shared/ui/button';
 import { UiCard } from '../../shared/ui/card';
@@ -26,13 +31,23 @@ type ViewState =
 @Component({
   standalone: true,
   selector: 'wayhunter-coins-rewards-page',
-  imports: [DecimalPipe, UiButton, UiCard, UiDataTable, UiFilterSelect, UiSearchInput,
+  imports: [DatePipe, DecimalPipe, UiButton, UiCard, UiDataTable, UiFilterSelect, UiSearchInput,
     UiErrorState, UiLoadingState, UiStatusBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './coins-rewards.page.html',
   styleUrl: './coins-rewards.page.scss',
 })
 export class CoinsRewardsPage implements OnInit {
+  protected readonly authenticatedWorkspace = inject(ActivatedRoute, { optional: true })?.parent?.routeConfig?.path === 'admin';
+  protected readonly refreshOperations = new Subject<void>();
+  private readonly api = this.authenticatedWorkspace ? inject(AdminCoinsApiService) : null;
+  protected readonly operations = this.api ? this.connect(this.api.operations(true)) : null;
+  protected readonly ruleVersions = this.api ? this.connect(this.api.ruleVersions(true)) : null;
+  protected readonly reconciliation = this.api ? this.connect(this.api.reconciliation(true)) : null;
+
+  private connect<T>(read: Observable<T>) {
+    return toSignal(scopedAdminRead('coins.reports.read', read, this.refreshOperations), { requireSync: true });
+  }
   private readonly source = inject(CoinsRewardsDemoSource);
   protected readonly state = signal<ViewState>({ kind: 'loading' });
   protected readonly search = signal('');
@@ -120,10 +135,11 @@ export class CoinsRewardsPage implements OnInit {
   ];
 
   ngOnInit(): void {
-    void this.load();
+    if (!this.authenticatedWorkspace) void this.load();
   }
 
   protected async load(): Promise<void> {
+    if (this.authenticatedWorkspace) return;
     this.state.set({ kind: 'loading' });
     try {
       this.state.set({ kind: 'ready', view: await this.source.load() });

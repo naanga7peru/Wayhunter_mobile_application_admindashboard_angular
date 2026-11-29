@@ -10,8 +10,8 @@
   height: 2rem;
   padding: .35rem;
   border-radius: .5rem;
-  background: var(--wash);
-  color: var(--accent);
+  background: var(--gold-gradient);
+  color: var(--dark-navy);
 }
 .metric-label { margin: 0; font-size: .875rem; font-weight: 650; }
 .metric-value {
@@ -25,13 +25,13 @@
 .metric-detail, .trend { margin: 0; font-size: .8125rem; color: var(--muted); }
 .trend strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .metric-lead {
-  --glass: var(--navy);
-  --ink: #fff;
-  --muted: #e8f0fa;
+  --glass: linear-gradient(145deg, var(--royal-blue), var(--dark-navy));
+  --ink: var(--pearl-white);
+  --muted: #dce6f5;
   color: var(--ink);
 }
 .metric-lead .metric-value { color: var(--ink); }
-.metric-reviews { --glass: #fffcf6; --line: #e8d8bc; }
+.metric-reviews { --glass: var(--warm-ivory); }
 .metric-reviews .metric-value { color: var(--chart-ink); }
 
 @media (max-width: 540px) {

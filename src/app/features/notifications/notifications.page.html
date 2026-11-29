@@ -5,15 +5,12 @@
       <h2 id="notifications-title">Notification Management</h2>
       <p>Preview authorized audiences, schedule notifications in UTC, and monitor delivery status.</p>
     </div>
-    <span class="availability" role="status">Backend integration unavailable</span>
+    <span class="availability">Read-only access</span>
   </header>
 
   <p class="availability-message" id="notifications-availability" role="status" aria-live="polite">
-    <strong>Notification operations are unavailable.</strong>
-    Trusted Admin authorization and operational notification services are required. No audience, schedule,
-    cancellation, or delivery request is sent from this page.
+    Audience preview, scheduling, and cancellation are unavailable here.
   </p>
-  <p class="state-message" id="notifications-view-state" role="status">{{ stateMessages[viewState] }}</p>
 
   <section class="overview" aria-labelledby="notifications-overview-title">
     <h3 id="notifications-overview-title">Operations overview</h3>
@@ -23,8 +20,7 @@
         <span class="status-label">Unavailable</span>
       </li>
       <li class="card overview-card">
-        <div><h4>Scheduled Notifications</h4><p>A protected schedule history listing is not available.</p></div>
-        <span class="status-label">Unavailable</span>
+        <div><h4>Scheduled Notifications</h4><p>Review your notification jobs in schedule history.</p></div>
       </li>
       <li class="card overview-card">
         <div><h4>Delivery Monitoring</h4><p>Delivery summaries require an authorized schedule reference.</p></div>
@@ -119,25 +115,40 @@
       <section class="card panel" aria-labelledby="schedule-details-title">
         <div class="panel-heading">
           <div><p class="eyebrow">Selected schedule</p><h3 id="schedule-details-title">Schedule Details</h3></div>
-          <span class="status-label">Unavailable</span>
         </div>
-        <p id="schedule-details-status" role="status">Schedule details require an authorized job reference.</p>
-        <dl class="data-list">
-          <div><dt>Job ID</dt><dd>Unavailable</dd></div>
-          <div><dt>Revision</dt><dd>Unavailable</dd></div>
-          <div><dt>Scheduled time (UTC)</dt><dd>Unavailable</dd></div>
-          <div><dt>Job state</dt><dd>Unavailable</dd></div>
-        </dl>
+        @if (selected(); as job) {
+          <dl class="data-list">
+            <div><dt>Job ID</dt><dd>{{ job.jobId }}</dd></div>
+            <div><dt>Revision</dt><dd>{{ job.revision }}</dd></div>
+            <div><dt>Scheduled time (UTC)</dt><dd>{{ job.dueAtUtc | date:'medium':'UTC' }}</dd></div>
+            <div><dt>Job state</dt><dd>{{ jobStates[job.state] }}</dd></div>
+          </dl>
+        } @else {
+          <p>Select a job from schedule history.</p>
+        }
       </section>
 
       <section class="card panel" aria-labelledby="schedule-history-title">
         <div class="panel-heading">
           <div><p class="eyebrow">History</p><h3 id="schedule-history-title">Schedule History</h3></div>
-          <span class="status-label">Unavailable</span>
         </div>
-        <p id="schedule-history-status" role="status" aria-live="polite">
-          A general protected Admin schedule-history listing is not available. This does not indicate that no schedules exist.
-        </p>
+        @if (history(); as result) {
+          @if (result.kind === 'ready') {
+            <ul>
+              @for (job of result.data; track job.jobId) {
+                <li>
+                  <button type="button" (click)="selected.set(job)" [attr.aria-pressed]="selected()?.jobId === job.jobId">
+                    {{ job.dueAtUtc | date:'medium':'UTC' }} · {{ job.jobId }}
+                  </button>
+                </li>
+              } @empty {
+                <li role="status">No notification schedules were returned.</li>
+              }
+            </ul>
+          } @else {
+            <p id="schedule-history-status" role="status">{{ messages[result.kind] }}</p>
+          }
+        }
       </section>
 
       <section class="card panel" aria-labelledby="schedule-cancellation-title">
@@ -160,17 +171,24 @@
       <section class="card panel" aria-labelledby="delivery-summary-title">
         <div class="panel-heading">
           <div><p class="eyebrow">Delivery outcomes</p><h3 id="delivery-summary-title">Delivery Summary</h3></div>
-          <span class="status-label">Unavailable</span>
         </div>
-        <p id="delivery-summary-status" role="status">Summary values require an authorized job reference. No delivery results are shown.</p>
-        <dl class="delivery-list">
-          <div><dt>Queued</dt><dd>Unavailable</dd></div>
-          <div><dt>Delivered</dt><dd>Unavailable</dd></div>
-          <div><dt>Suppressed</dt><dd>Unavailable</dd></div>
-          <div><dt>Failed</dt><dd>Unavailable</dd></div>
-          <div><dt>Read</dt><dd>Unavailable</dd></div>
-        </dl>
-        <button type="button" disabled aria-describedby="delivery-summary-status">View Delivery Summary</button>
+        @if (summary(); as result) {
+          @if (result.kind === 'ready') {
+            @if (result.data.jobId === selected()?.jobId) {
+              <dl class="delivery-list">
+                <div><dt>Queued</dt><dd>{{ result.data.queued }}</dd></div>
+                <div><dt>Delivered</dt><dd>{{ result.data.delivered }}</dd></div>
+                <div><dt>Suppressed</dt><dd>{{ result.data.suppressed }}</dd></div>
+                <div><dt>Failed</dt><dd>{{ result.data.failed }}</dd></div>
+                <div><dt>Read</dt><dd>{{ result.data.read }}</dd></div>
+              </dl>
+            }
+          } @else {
+            <p role="status">{{ messages[result.kind] }}</p>
+          }
+        } @else {
+          <p>Select a job to view delivery totals.</p>
+        }
       </section>
     </div>
   </div>

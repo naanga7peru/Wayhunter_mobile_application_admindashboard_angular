@@ -5,7 +5,7 @@
   padding: clamp(1.2rem, 4vw, 2.5rem);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
-  background: radial-gradient(ellipse at 88% 0%, #d9e6ff, transparent 73%), var(--glass);
+  background: radial-gradient(ellipse at 88% 0%, var(--wash), transparent 73%), var(--glass);
   box-shadow: var(--panel-shadow);
 }
 .badges { display: flex; flex-wrap: wrap; gap: .45rem; }

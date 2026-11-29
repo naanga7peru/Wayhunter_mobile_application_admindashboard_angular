@@ -76,14 +76,17 @@ export class AdminNotificationsApiService {
       .pipe(map(() => undefined));
   }
 
-  getDeliverySummary(jobId: string): Observable<NotificationDeliverySummary> {
+  getDeliverySummary(jobId: string, browser = false): Observable<NotificationDeliverySummary> {
     if (!isApiGuid(jobId)) {
       return throwError(() => new TypeError('Notification job ID must be a non-empty GUID.'));
     }
 
-    return this.api.getAdminRead<NotificationDeliverySummary>(
-      `/api/admin/notifications/schedules/${jobId}/summary`,
-    );
+    const path = `/api/admin/notifications/schedules/${jobId}/summary` as const;
+    return browser ? this.api.getBrowserAdminRead(path, 'notifications.summary.read') : this.api.getAdminRead(path);
+  }
+
+  listHistory(): Observable<readonly NotificationJobReceipt[]> {
+    return this.api.getBrowserAdminRead('/api/admin/notifications/schedules', 'notifications.summary.read');
   }
 
   private post<T>(

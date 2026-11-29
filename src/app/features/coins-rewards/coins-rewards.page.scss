@@ -6,7 +6,7 @@
   padding: clamp(1rem, 4vw, 2.2rem);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
-  background: radial-gradient(ellipse at 85% 0%, #dbe7ff, transparent 70%), var(--glass);
+  background: radial-gradient(ellipse at 85% 0%, var(--wash), transparent 70%), var(--glass);
   box-shadow: var(--panel-shadow);
 }
 
