@@ -56,8 +56,8 @@ interface ChartRow { label: string; value: number; }
       background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%), var(--workspace-bg);
       border-radius: .6rem .6rem 0 0;
     }
-    .bars { display: flex; align-items: end; justify-content: space-around; gap: 3%; padding-inline: 3%; }
-    .bars span { width: 100%; max-width: 1.2rem; border-radius: 99px; background: var(--blue); }
+    .bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; justify-items: center; gap: 1px; }
+    .bars span { width: 100%; max-width: 1.2rem; min-width: 0; border-radius: 99px; background: var(--blue); }
     .bars span.peak { background: var(--gold-gradient); }
     svg { display: block; }
     @media (prefers-reduced-motion: no-preference) {

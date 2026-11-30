@@ -19,12 +19,28 @@
     </section>
     <section class="analytics" aria-labelledby="live-analytics">
       <h2 class="section-title" id="live-analytics">Analytics overview</h2>
-      <wh-filter-select label="Registration date range (UTC)" [options]="ranges"
-        [value]="range()" (valueChange)="selectRange($event)" />
       <div class="charts">
-        <wh-card heading="Planned trips by start date">
-          <p>Reporting requires an approved read-only aggregate for trip plans. The existing trip directory records an audit write for each returned trip.</p>
-        </wh-card>
+        <section aria-label="Planned trip start dates">
+          <wh-filter-select label="Planned trip date range (UTC)" [options]="plannedWindows"
+            [value]="plannedWindow()" (valueChange)="selectPlannedWindow($event)" />
+          @if (plannedTrips?.(); as result) {
+            @if (result.kind === 'ready' && hasPlannedTrips()) {
+              <wayhunter-dashboard-chart heading="Planned trips by start date" kind="bars" unit="draft trip plans"
+                scope="granted trip scope" [points]="result.data" />
+            } @else {
+              <wh-card heading="Planned trips by start date">
+                <p>Daily draft trip plans covered by your trip directory grants (UTC).</p>
+                <p role="status">{{ result.kind === 'ready' ? 'No planned trips in this date range.' : analyticsMessages[result.kind] }}</p>
+                @if (result.kind === 'unavailable' || result.kind === 'error' || result.kind === 'network') {
+                  <button type="button" (click)="retryPlannedTrips()">Retry planned trips</button>
+                }
+              </wh-card>
+            }
+          }
+        </section>
+        <section aria-label="Registration growth">
+          <wh-filter-select label="Registration date range (UTC)" [options]="ranges"
+            [value]="range()" (valueChange)="selectRange($event)" />
         @if (registrations?.(); as result) {
           @if (result.kind === 'ready' && hasRegistrations()) {
             <wayhunter-dashboard-chart heading="User growth" kind="line" unit="registrations"
@@ -36,10 +52,11 @@
             </wh-card>
           }
         }
+        </section>
       </div>
     </section>
     <section class="district">
-      <wh-card heading="Trip activity by district"><p>Reporting requires an approved district field or projection for trip plans.</p></wh-card>
+      <wh-card heading="Trip activity by district"><p>Trip plans do not have a canonical district field for reporting.</p></wh-card>
     </section>
     <wh-card class="activity operations" heading="Recent administrative activity">
       <p>Your recorded voucher stock reads (up to 50).</p>

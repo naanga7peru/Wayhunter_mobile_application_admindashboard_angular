@@ -13,6 +13,59 @@ import { DashboardRange, DashboardSourceResult } from './models/dashboard-view';
 import { DashboardPage } from './dashboard.page';
 
 describe('ADM-02 Dashboard', () => {
+  it('loads only validated planned-trip counts, retries failures, and removes data upon grant loss', async () => {
+    const session = signal({
+      userId: 'admin', expiresAtUtc: '2099-01-01T00:00:00Z', permissions: ['trips.directory.read'],
+    });
+    const openings: Subject<unknown>[] = [];
+    const getBrowserAdminRead = vi.fn(() => {
+      const response = new Subject<unknown>();
+      openings.push(response);
+      return response;
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+        { provide: AdminBrowserAuthService, useValue: { session } },
+        { provide: ApiClientService, useValue: { getBrowserAdminRead } },
+        { provide: AdminDashboardApiService, useValue: {} },
+        { provide: AdminDashboardKpiApiService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(DashboardPage);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    const planned = page.querySelector('[aria-label="Planned trip start dates"]')!;
+    const endpoint = '/api/admin/dashboard/planned-trips?days=30&window=upcoming';
+    expect(getBrowserAdminRead).toHaveBeenCalledWith(endpoint, 'trips.directory.read');
+    expect(planned.querySelector('[role="status"]')?.textContent).toContain('Loading');
+
+    openings.at(-1)!.next({ points: [{ dateUtc: '2026-02-31', count: -1 }] });
+    await fixture.whenStable();
+    expect(planned.textContent).toContain('The response could not be loaded.');
+    planned.querySelector('button')!.click();
+    await fixture.whenStable();
+    expect(getBrowserAdminRead).toHaveBeenCalledTimes(2);
+
+    const points = Array.from({ length: 30 }, (_, index) => ({
+      dateUtc: new Date(Date.UTC(2026, 10, index + 1)).toISOString().slice(0, 10),
+      count: 0,
+    }));
+    openings.at(-1)!.next({ points });
+    await fixture.whenStable();
+    expect(planned.textContent).toContain('No planned trips in this date range.');
+    points[0].count = 2;
+    openings.at(-1)!.next({ points });
+    await fixture.whenStable();
+    expect(planned.querySelector('wayhunter-dashboard-chart .bars')).toBeTruthy();
+    expect(planned.querySelector('caption')?.textContent).toContain('granted trip scope');
+
+    session.update(current => ({ ...current, permissions: [] }));
+    await fixture.whenStable();
+    expect(planned.querySelector('wayhunter-dashboard-chart')).toBeNull();
+    expect(planned.textContent).toContain('Access denied');
+  });
+
   it('renders scoped registrations and own activity, then clears the chart when the grant is lost', async () => {
     const session = signal({
       userId: 'admin',
@@ -46,7 +99,7 @@ describe('ADM-02 Dashboard', () => {
     expect(page.textContent).toContain('Voucher inventory');
     expect(page.querySelector('time')?.dateTime).toBe('2026-11-01T10:00:00Z');
 
-    const range = page.querySelector('select')!;
+    const range = page.querySelectorAll('select')[1];
     range.value = '30';
     range.dispatchEvent(new Event('change'));
     await fixture.whenStable();
