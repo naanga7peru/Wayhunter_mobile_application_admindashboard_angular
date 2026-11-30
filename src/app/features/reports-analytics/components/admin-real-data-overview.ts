@@ -8,6 +8,7 @@ import { AdminAdvertisementsApiService } from '../../advertisements/data-access/
 import { AdminGamesQueueApiService } from '../../games/data-access/admin-games-queue-api.service';
 import { AdminSafetyApiService } from '../../group-trips/data-access/admin-safety-api.service';
 import { AdminHunterApiService } from '../../hunter-verification/admin-hunter-api.service';
+import { AdminMerchantInventoryApi } from '../../merchants-voucher-inventory/data-access/admin-merchant-inventory-api';
 import { AdminNotificationsApiService } from '../../notifications/data-access/admin-notifications-api.service';
 import { AdminPublishedPlacesApiService } from '../../places/admin-published-places-api.service';
 import { AdminRedemptionApiService } from '../../redemptions-settlements/data-access/admin-redemption-api.service';
@@ -66,6 +67,7 @@ export class AdminRealDataOverview {
   private readonly safety = inject(AdminSafetyApiService);
   private readonly games = inject(AdminGamesQueueApiService);
   private readonly redemptions = inject(AdminRedemptionApiService);
+  private readonly inventory = inject(AdminMerchantInventoryApi);
   private readonly notifications = inject(AdminNotificationsApiService);
   protected readonly refresh = new Subject<void>();
 
@@ -105,10 +107,8 @@ export class AdminRealDataOverview {
       () => this.safety.listSessions(1).pipe(map(page => this.pageOneCount(page)))),
     this.metric('games', 'ADM-10 Game creation reviews visible (page 1)', 'games.creation-queue.read',
       () => this.games.listBrowser(1, 20, '').pipe(map(page => this.pageOneCount(page)))),
-    this.metric('stock', 'ADM-12 Voucher offers visible (page 1)', 'vouchers.stock.read',
-      () => this.api.getBrowserAdminRead<{ items: readonly unknown[]; hasNext: boolean }>(
-        '/api/admin/coins-wallet/vouchers/stock?page=1', 'vouchers.stock.read')
-        .pipe(map(page => this.pageOneCount(page)))),
+    this.metric('stock', 'ADM-12 Voucher offers visible (page 1)', this.inventory.stockPermission,
+      () => this.inventory.stock(1, '').pipe(map(page => page.items.length))),
     this.metric('redemptions', 'ADM-13 Pending redemption requests (Backend total)', 'redemptions.queue.read',
       () => this.redemptions.listPending(1, true).pipe(map(page => {
         if (!Number.isSafeInteger(page?.totalCount) || page.totalCount < 0) {

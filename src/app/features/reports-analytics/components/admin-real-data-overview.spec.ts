@@ -8,6 +8,7 @@ import { AdminAdvertisementsApiService } from '../../advertisements/data-access/
 import { AdminGamesQueueApiService } from '../../games/data-access/admin-games-queue-api.service';
 import { AdminSafetyApiService } from '../../group-trips/data-access/admin-safety-api.service';
 import { AdminHunterApiService } from '../../hunter-verification/admin-hunter-api.service';
+import { AdminMerchantInventoryApi } from '../../merchants-voucher-inventory/data-access/admin-merchant-inventory-api';
 import { AdminNotificationsApiService } from '../../notifications/data-access/admin-notifications-api.service';
 import { AdminPublishedPlacesApiService } from '../../places/admin-published-places-api.service';
 import { AdminRedemptionApiService } from '../../redemptions-settlements/data-access/admin-redemption-api.service';
@@ -31,6 +32,7 @@ describe('ADM-15 live module data snapshots', () => {
     const safety = { listSessions: vi.fn(() => of({ items: [], hasNext: false })) };
     const games = { listBrowser: vi.fn(() => of({ items: [], hasNext: false })) };
     const redemptions = { listPending: vi.fn(() => of({ totalCount: 0, items: [], page: 1, pageSize: 20 })) };
+    const stock = { stockPermission: 'vouchers.stock.read', stock: vi.fn(() => of({ items: [{}], totalCount: 1, page: 1, pageSize: 20 })) };
     const notifications = { listHistory: vi.fn(() => of([])) };
     TestBed.configureTestingModule({ providers: [
       { provide: AdminBrowserAuthService, useValue: { session } },
@@ -42,6 +44,7 @@ describe('ADM-15 live module data snapshots', () => {
       { provide: AdminSafetyApiService, useValue: safety },
       { provide: AdminGamesQueueApiService, useValue: games },
       { provide: AdminRedemptionApiService, useValue: redemptions },
+      { provide: AdminMerchantInventoryApi, useValue: stock },
       { provide: AdminNotificationsApiService, useValue: notifications },
     ] });
     const fixture = TestBed.createComponent(AdminRealDataOverview);
@@ -49,7 +52,7 @@ describe('ADM-15 live module data snapshots', () => {
     const userMetric = () => Array.from(page.querySelectorAll('.metric')).find(row =>
       row.querySelector('dt')?.textContent?.includes('ADM-03'))?.querySelector('dd')?.textContent?.trim();
     async function settle() { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); }
-    return { fixture, page, userMetric, settle, session, users, api, hunter, advertisements, places, safety, games, redemptions, notifications };
+    return { fixture, page, userMetric, settle, session, users, api, hunter, advertisements, places, safety, games, redemptions, notifications, stock };
   }
 
   it('makes no protected requests for a signed-out session and does not show synthetic metrics', async () => {
@@ -73,6 +76,15 @@ describe('ADM-15 live module data snapshots', () => {
     h.session.set(null);
     await h.settle();
     expect(h.userMetric()).toBe('Access denied');
+  });
+
+  it('uses the scoped stock adapter and displays the returned page count', async () => {
+    const h = setup(['vouchers.stock.read']);
+    await h.settle();
+    const metric = Array.from(h.page.querySelectorAll('.metric')).find(row =>
+      row.querySelector('dt')?.textContent?.includes('ADM-12'));
+    expect(h.stock.stock).toHaveBeenCalledExactlyOnceWith(1, '');
+    expect(metric?.querySelector('dd')?.textContent?.trim()).toBe('1');
   });
 
   it('never converts a malformed Backend page to a fake zero', async () => {

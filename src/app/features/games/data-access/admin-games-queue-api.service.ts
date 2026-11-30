@@ -32,6 +32,10 @@ function mapQueueItem({
   creatorNameSnapshot,
   gameTitle,
   submittedAtUtc,
+  isFlaggedForReview,
 }: GameAdminQueueItemDto): GameAdminQueueItemDto {
-  return { gameId, creatorUserId, creatorNameSnapshot, gameTitle, submittedAtUtc };
+  return {
+    gameId, creatorUserId, creatorNameSnapshot, gameTitle, submittedAtUtc,
+    ...(typeof isFlaggedForReview === 'boolean' ? { isFlaggedForReview } : {}),
+  };
 }

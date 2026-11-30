@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { ApiClientService } from '../../core/http/api-client.service';
+import { adminCatalogMessages, adminCatalogRead } from '../../core/http/admin-catalog-read';
 import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
 
 type ResourceState = 'unavailable' | 'loading' | 'empty' | 'error' | 'no-results';
@@ -24,6 +26,19 @@ const resourceMessages: Record<ResourceState, string> = {
 export class SettingsAuditPage {
   protected readonly live = inject(ActivatedRoute, { optional: true })?.parent?.routeConfig?.path === 'admin';
   protected readonly currentSession = this.live ? inject(AdminBrowserAuthService).session : null;
+  private readonly api = this.live ? inject(ApiClientService) : null;
+  protected readonly auditRevision = signal(0);
+  protected readonly auditMessages = { ...adminCatalogMessages, unavailable: 'Your audit history is unavailable.' };
+  protected readonly ownAudit = adminCatalogRead('settings.audit.own.read', () => {
+    this.auditRevision();
+    return this.api ? () => this.api!.getBrowserAdminRead<
+      readonly { action: string; occurredAtUtc: string }[]
+    >('/api/admin/settings/audit/own', 'settings.audit.own.read') : null;
+  });
+  protected refreshAudit(): void {
+    this.auditRevision.update(revision => revision + 1);
+  }
+
   protected readonly resourceMessages = resourceMessages;
   protected readonly settingsState: ResourceState = 'unavailable';
   protected readonly sessionsState: ResourceState = 'unavailable';
