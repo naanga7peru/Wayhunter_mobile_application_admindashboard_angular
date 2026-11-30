@@ -9,6 +9,9 @@ import { isApiGuid } from '../../core/http/is-api-guid';
 interface AdminTrip {
   readonly tripId: string;
   readonly draftStatus: 0 | 1;
+  readonly startDate?: string;
+  readonly endDate?: string;
+  readonly plannedStopCount?: number;
 }
 
 interface AdminTripPage {

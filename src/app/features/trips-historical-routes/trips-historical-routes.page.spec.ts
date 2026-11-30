@@ -1,3 +1,6 @@
+import { signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { AdminBrowserAuthService, AdminBrowserSession } from '../../core/auth/admin-browser-auth.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -63,4 +66,36 @@ describe('Trips & Historical Routes', () => {
     expect(page.querySelectorAll('input:enabled, select:enabled, button:enabled')).toHaveLength(0);
     TestBed.inject(HttpTestingController).expectNone(() => true);
   });
+});
+
+it('renders only the scoped trip and clears its detail after permission revocation', async () => {
+  const tripId = '8ce13a60-38f1-45cc-96cb-d70ade55c2c3';
+  const session = signal<AdminBrowserSession | null>({
+    userId: 'fixture-admin', permissions: ['trips.directory.read'],
+    expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
+  });
+  TestBed.configureTestingModule({ providers: [
+    provideHttpClient(), provideHttpClientTesting(),
+    { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+    { provide: AdminBrowserAuthService, useValue: { session } },
+  ] });
+  const fixture = TestBed.createComponent(TripsRoutesPage);
+  fixture.detectChanges();
+  const http = TestBed.inject(HttpTestingController);
+  const route = '/api/admin/trips?page=1';
+  const item = { tripId, draftStatus: 0, startDate: '2027-01-01', endDate: '2027-01-02', plannedStopCount: 2 };
+  http.expectOne(route).flush({ items: [item], hasNext: false });
+  await fixture.whenStable();
+  const page = fixture.nativeElement as HTMLElement;
+  const open = Array.from(page.querySelectorAll('button')).find(button => button.textContent?.includes(tripId))!;
+  open.click();
+  http.expectOne(route + '&tripId=' + tripId).flush({ items: [item], hasNext: false });
+  await fixture.whenStable();
+  expect(page.querySelector('dl')?.textContent).toContain('2027-01-01 to 2027-01-02');
+  expect(page.querySelector('dl')?.textContent).toContain('Planned stops');
+  session.update(current => current && { ...current, permissions: [] });
+  await fixture.whenStable();
+  expect(page.querySelector('dl')).toBeNull();
+  expect(page.textContent).toContain('Access denied');
+  http.verify();
 });

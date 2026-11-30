@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -17,6 +18,7 @@ const directoryMessages = {
 
 @Component({
   standalone: true,
+  imports: [DatePipe],
   selector: 'wayhunter-group-trips-page',
   templateUrl: './group-trips.page.html',
   styleUrl: './group-trips.page.scss',

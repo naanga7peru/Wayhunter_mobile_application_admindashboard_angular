@@ -2,14 +2,14 @@ import { inject, Injectable } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
 import { ApiClientService } from '../../../core/http/api-client.service';
 import { isApiGuid } from '../../../core/http/is-api-guid';
-import { AdminSafetySummary, AdminSafetyTarget } from '../models/admin-safety-summary';
+import { AdminSafetyDirectoryItem, AdminSafetySummary, AdminSafetyTarget } from '../models/admin-safety-summary';
 
 @Injectable({ providedIn: 'root' })
 export class AdminSafetyApiService {
   private readonly api = inject(ApiClientService);
 
   listSessions(page: number) {
-    return this.api.getBrowserAdminRead<{ items: readonly AdminSafetyTarget[]; hasNext: boolean }>(
+    return this.api.getBrowserAdminRead<{ items: readonly AdminSafetyDirectoryItem[]; hasNext: boolean }>(
       `/api/admin/safety/sessions?page=${page}`, 'group-trips.safety.read',
     );
   }

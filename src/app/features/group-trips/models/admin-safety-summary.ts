@@ -8,6 +8,12 @@ export interface AdminSafetyTarget {
   readonly sessionId: string;
 }
 
+export interface AdminSafetyDirectoryItem extends AdminSafetyTarget {
+  readonly sessionStatus?: LiveTripStatus;
+  readonly startedAtUtc?: string;
+  readonly activeParticipantCount?: number;
+}
+
 export interface AdminSafetyHazard {
   readonly status: HazardStatus;
   readonly photoCapturedAtUtc: string;
@@ -18,6 +24,8 @@ export interface AdminSafetySummary {
   readonly target: AdminSafetyTarget;
   readonly tripStatus: TripDraftStatus;
   readonly sessionStatus: LiveTripStatus;
+  readonly startedAtUtc?: string;
+  readonly finishedAtUtc?: string | null;
   readonly activeParticipantCount: number | null;
   readonly hazards: readonly AdminSafetyHazard[] | null;
   readonly activeSeparationCount: number | null;
