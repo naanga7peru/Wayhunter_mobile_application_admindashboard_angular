@@ -96,6 +96,7 @@ export function adminCatalogRead<T>(
     if (!current.fetch) return { kind: 'idle' };
     if (!current.permission) return { kind: 'unavailable' };
     if (!current.session || Date.parse(current.session.expiresAtUtc) <= Date.now()) return { kind: 'unauthorized' };
+    if (!current.session.permissions.includes(current.permission)) return { kind: 'denied' };
     const loaded = result();
     return loaded?.current === current ? loaded.state : { kind: 'loading' };
   });

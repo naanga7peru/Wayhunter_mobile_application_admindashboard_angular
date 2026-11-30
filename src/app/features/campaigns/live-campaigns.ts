@@ -29,7 +29,7 @@ export class LiveCampaigns {
   protected readonly campaigns = adminCatalogRead(this.api.permission, () => {
     const { page } = this.pageQuery();
     return () => this.api.list(page);
-  }, true);
+  });
   protected readonly detail = adminCatalogRead(this.api.permission, () => {
     const selection = this.selection();
     return selection ? () => this.api.detail(selection.id) : null;
@@ -37,7 +37,7 @@ export class LiveCampaigns {
   protected readonly sponsors = adminCatalogRead(this.api.sponsorPermission, () => {
     this.sponsorRevision();
     return () => this.api.sponsors();
-  }, true);
+  });
 
   protected readonly sponsorNames = computed(() => {
     const state = this.sponsors();
