@@ -30,7 +30,7 @@
     @let live = inventory?.();
     @switch (live?.kind) {
       @case ('loading') { <wh-loading-state message="Loading advertisement inventory…" /> }
-      @case ('denied') { <p role="status">Access denied. The M7 policy owner must approve browser access.</p> }
+      @case ('denied') { <p role="status">Access denied. Your session does not have access to this inventory.</p> }
       @case ('unavailable') { <p role="status">Advertisement inventory is unavailable.</p> }
       @case ('error') { <wh-error-state message="Advertisement inventory could not be loaded." /> }
       @case ('ready') {

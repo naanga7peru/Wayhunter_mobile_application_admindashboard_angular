@@ -201,13 +201,13 @@ export class RedemptionQueue implements OnInit {
     if (state.kind !== 'ready') return [];
     const query = this.query().trim().toLowerCase();
     return state.result.items.filter(row =>
-      [row.requestId, row.ownerUserId, row.offerId].some(value => value.toLowerCase().includes(query)),
+      [row.requestId, row.ownerUserId ?? '', row.offerId].some(value => value.toLowerCase().includes(query)),
     );
   });
   protected readonly rowKey = (row: RedemptionQueueItem) => row.requestId;
   protected readonly columns: readonly TableColumn<RedemptionQueueItem>[] = [
     { id: 'request', heading: 'Request ID', cell: row => row.requestId },
-    { id: 'user', heading: 'User ID', cell: row => row.ownerUserId },
+    { id: 'user', heading: 'User ID', cell: row => row.ownerUserId ?? 'Restricted' },
     { id: 'offer', heading: 'Offer ID', cell: row => row.offerId },
     { id: 'coins', heading: 'Coins requested', cell: row => String(row.costCoins) },
     { id: 'stock', heading: 'Available stock', cell: row => String(row.availableStock) },
