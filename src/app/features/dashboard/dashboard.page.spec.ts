@@ -1,13 +1,53 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { NavigationEnd, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { filter, firstValueFrom, Subject } from 'rxjs';
+import { filter, firstValueFrom, of, Subject } from 'rxjs';
 import { routes } from '../../app.routes';
+import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
 import { ApiClientService, HealthResponse } from '../../core/http/api-client.service';
+import { AdminDashboardApiService } from './data-access/admin-dashboard-api.service';
+import { AdminDashboardKpiApiService } from './data-access/admin-dashboard-kpi-api.service';
 import { DASHBOARD_DEMO_SOURCE, getDashboardDemo } from './data-access/dashboard-demo';
 import { DashboardRange, DashboardSourceResult } from './models/dashboard-view';
+import { DashboardPage } from './dashboard.page';
 
 describe('ADM-02 Dashboard', () => {
+  it('renders scoped registrations and own activity, then clears the chart when the grant is lost', async () => {
+    const session = signal({
+      userId: 'admin',
+      expiresAtUtc: '2099-01-01T00:00:00Z',
+      permissions: ['users.directory.read', 'settings.audit.own.read'],
+    });
+    const getBrowserAdminRead = vi.fn((path: string) => path.includes('registrations')
+      ? of({ points: Array.from({ length: 7 }, (_, index) => ({
+          dateUtc: '2026-11-0' + (index + 1), count: index === 0 ? 1 : 0,
+        })) })
+      : of([{ action: 'Voucher stock read', occurredAtUtc: '2026-11-01T10:00:00Z' }]));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+        { provide: AdminBrowserAuthService, useValue: { session } },
+        { provide: ApiClientService, useValue: { getBrowserAdminRead } },
+        { provide: AdminDashboardApiService, useValue: {} },
+        { provide: AdminDashboardKpiApiService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(DashboardPage);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(getBrowserAdminRead).toHaveBeenCalledWith('/api/admin/dashboard/registrations?days=7', 'users.directory.read');
+    expect(page.querySelector('wayhunter-dashboard-chart')?.textContent).toContain('granted account scope');
+    expect(page.textContent).toContain('Voucher inventory');
+    expect(page.querySelector('time')?.dateTime).toBe('2026-11-01T10:00:00Z');
+
+    session.update(current => ({ ...current, permissions: [] }));
+    await fixture.whenStable();
+    expect(page.querySelector('wayhunter-dashboard-chart')).toBeNull();
+    expect(page.querySelector('time')).toBeNull();
+    expect(page.textContent).toContain('Access denied');
+  });
+
   const labels = ['Sample total users', 'Sample trips', 'Sample review requests opened',
     'Sample campaign starts', 'Sample vouchers issued'];
 
