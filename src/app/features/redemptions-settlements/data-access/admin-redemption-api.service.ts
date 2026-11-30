@@ -5,8 +5,8 @@ import { ApiClientService } from '../../../core/http/api-client.service';
 export interface RedemptionQueueItem {
   readonly requestId: string;
   readonly offerId: string;
-  readonly ownerUserId: string;
-  readonly ownerName: string;
+  readonly ownerUserId?: string;
+  readonly ownerName?: string;
   readonly costCoins: number;
   readonly requestedAtUtc: string;
   readonly availableStock: number;

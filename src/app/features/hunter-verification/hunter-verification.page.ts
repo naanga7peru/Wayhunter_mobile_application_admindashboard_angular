@@ -35,6 +35,10 @@ export class HunterVerificationPage {
   protected readonly pageSize = 20;
   protected readonly page = signal(0);
   protected readonly query = signal('');
+  protected readonly selectedId = signal<string | null>(null);
+  protected readonly selected = computed(() =>
+    this.queueState() === 'ready' ? this.rows().find(row => row.submissionId === this.selectedId()) : undefined,
+  );
   private readonly rows = signal<readonly HunterSubmissionDto[]>([]);
   protected readonly filtered = computed(() => {
     const query = this.query().trim().toLowerCase();
@@ -51,6 +55,7 @@ export class HunterVerificationPage {
   }
 
   protected refreshQueue(): void {
+    this.selectedId.set(null);
     this.rows.set([]);
     this.page.set(0);
     this.queueState.set('loading');

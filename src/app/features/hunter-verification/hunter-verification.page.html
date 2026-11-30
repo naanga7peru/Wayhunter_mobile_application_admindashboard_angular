@@ -61,6 +61,7 @@
               <th scope="col">Submitted</th>
               <th scope="col">Status</th>
               <th scope="col">{{ live ? 'District' : 'Details' }}</th>
+              @if (live) { <th scope="col">Actions</th> }
             </tr>
           </thead>
           <tbody>
@@ -71,6 +72,8 @@
                 <td>{{ row.submittedAtUtc ? (row.submittedAtUtc | date:'medium') : 'Unavailable' }}</td>
                 <td>{{ statuses[row.status] ?? 'Unknown' }}</td>
                 <td>{{ row.district }}</td>
+                <td><button type="button" (click)="selectedId.set(row.submissionId)"
+                            [attr.aria-pressed]="selectedId() === row.submissionId">View application</button></td>
               </tr>
             }
           </tbody>
@@ -93,7 +96,17 @@
       <h3 id="hunter-details-title">Application details</h3>
       <div class="detail">
         <h4>Applicant overview</h4>
-        <p>Applicant identity and submission details are unavailable.</p>
+        @if (selected(); as application) {
+          <dl>
+            <dt>Application reference</dt><dd>{{ application.submissionId }}</dd>
+            <dt>Place</dt><dd>{{ application.placeName }}</dd>
+            <dt>District</dt><dd>{{ application.district }}</dd>
+            <dt>Submitted</dt><dd>{{ application.submittedAtUtc | date:'medium':'UTC' }} UTC</dd>
+            <dt>Status</dt><dd>{{ statuses[application.status] ?? 'Unknown' }}</dd>
+          </dl>
+        } @else {
+          <p>Applicant identity and submission details are unavailable.</p>
+        }
       </div>
       <div class="detail">
         <h4>Submitted verification evidence</h4>

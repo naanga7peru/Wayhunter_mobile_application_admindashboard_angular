@@ -20,13 +20,13 @@ export interface CoinRuleVersionResponse {
   readonly voucherReferenceLkr: number;
   readonly effectiveFromUtc: string;
   readonly effectiveUntilUtc: string | null;
-  readonly createdByUserId: string;
+  readonly createdByUserId?: string;
   readonly createdAtUtc: string;
 }
 
 export interface CoinReconciliationReport {
   readonly generatedAtUtc: string;
-  readonly exceptions: readonly { readonly code: string; readonly referenceId: string; readonly detail: string }[];
+  readonly exceptions: readonly { readonly code: string; readonly referenceId?: string; readonly detail?: string }[];
 }
 
 @Injectable({ providedIn: 'root' })
