@@ -95,7 +95,16 @@
       @let details = result();
       @if (selected() && details.kind === 'ready' && details.data.items[0]; as trip) {
         <dl class="detail"><dt>Trip reference</dt><dd>{{ trip.tripId }}</dd>
-          <dt>Trip status</dt><dd>{{ draftStatuses[trip.draftStatus] }}</dd></dl>
+          <dt>Trip status</dt><dd>{{ draftStatuses[trip.draftStatus] }}</dd>
+          @if (trip.startDate && trip.endDate) {
+            <dt>Planned dates</dt><dd>{{ trip.startDate }} to {{ trip.endDate }}</dd>
+          }
+          @if (trip.plannedStopCount !== undefined) {
+            <dt>Planned stops</dt><dd>{{ trip.plannedStopCount }}</dd>
+          }
+        </dl>
+      } @else if (selected() && details.kind === 'unavailable') {
+        <p role="status">The trip was not found in the authorized directory or the service is unavailable.</p>
       }
       <div class="detail">
         <h4>Trip overview</h4>

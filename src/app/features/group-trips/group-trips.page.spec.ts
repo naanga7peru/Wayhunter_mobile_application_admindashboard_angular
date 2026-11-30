@@ -31,9 +31,12 @@ it('only reads the selected safety target and clears protected data on revocatio
   page.querySelector<HTMLButtonElement>('button[type="button"]')!.click();
   http.expectOne(`/api/admin/safety/trips/${tripPlanId}/sessions/${sessionId}`).flush({
     target: { tripPlanId, sessionId }, tripStatus: 0, sessionStatus: 1,
+    startedAtUtc: '2027-01-01T08:00:00Z', activeParticipantCount: 0,
   });
   await fixture.whenStable();
   expect(page.querySelector('dl')?.textContent).toContain('Active');
+  expect(page.querySelector('dl')?.textContent).toContain('Active trip members0');
+  expect(page.querySelector('dl')?.textContent).toContain('Started (UTC)');
 
   session.update(current => current && { ...current, permissions: [] });
   await fixture.whenStable();

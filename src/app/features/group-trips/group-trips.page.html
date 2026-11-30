@@ -31,6 +31,9 @@
               @for (session of sessions.data.items; track session.sessionId) {
                 <li>
                   <p>Trip {{ session.tripPlanId }}</p>
+                  @if (session.sessionStatus !== undefined) {
+                    <p>{{ sessionStatuses[session.sessionStatus] }}</p>
+                  }
                   <button type="button" (click)="readSummary(session.tripPlanId, session.sessionId)">
                     View session {{ session.sessionId }}
                   </button>
@@ -140,6 +143,15 @@
                 <dl>
                   <dt>Trip status</dt><dd>{{ tripStatuses[state.data.tripStatus] }}</dd>
                   <dt>Safety session status</dt><dd>{{ sessionStatuses[state.data.sessionStatus] }}</dd>
+                  @if (state.data.startedAtUtc) {
+                    <dt>Started (UTC)</dt><dd>{{ state.data.startedAtUtc | date:'medium':'UTC' }}</dd>
+                  }
+                  @if (state.data.finishedAtUtc) {
+                    <dt>Finished (UTC)</dt><dd>{{ state.data.finishedAtUtc | date:'medium':'UTC' }}</dd>
+                  }
+                  @if (state.data.activeParticipantCount !== null) {
+                    <dt>Active trip members</dt><dd>{{ state.data.activeParticipantCount }}</dd>
+                  }
                 </dl>
               }
             }
