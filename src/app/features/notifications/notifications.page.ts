@@ -1,9 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, Injector, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject, Injector, signal } from '@angular/core';
+import { adminCatalogMessages, adminCatalogRead } from '../../core/http/admin-catalog-read';
 import { ActivatedRoute } from '@angular/router';
-import { of, switchMap } from 'rxjs';
-import { adminReadState } from '../../core/http/admin-read-state';
 import { AdminNotificationsApiService } from './data-access/admin-notifications-api.service';
 import { NotificationJobReceipt } from './models/notification-actions';
 
@@ -18,23 +16,34 @@ import { NotificationJobReceipt } from './models/notification-actions';
 export class NotificationsPage {
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly injector = inject(Injector);
-  protected readonly selected = signal<NotificationJobReceipt | null>(null);
+  protected readonly selection = signal<NotificationJobReceipt | null>(null);
   protected readonly jobStates = ['Scheduled', 'Published', 'Cancelled'] as const;
+  protected readonly live = this.route?.parent?.routeConfig?.path === 'admin';
+  protected readonly readRevision = signal(0);
+  protected readonly incrementRevision = (revision: number): number => revision + 1;
   protected readonly messages = {
-    loading: 'Loading notification data…',
-    denied: 'Access denied. Your session cannot read these notifications.',
+    ...adminCatalogMessages,
+    idle: 'Notification history is unavailable.',
     unavailable: 'Notification history is unavailable.',
+    denied: 'Access denied. Your session cannot read these notifications.',
     error: 'Notification data could not be loaded.',
   };
-  protected readonly history = toSignal(
-    this.route?.parent?.routeConfig?.path === 'admin'
-      ? adminReadState(this.injector.get(AdminNotificationsApiService).listHistory())
-      : of({ kind: 'unavailable' } as const),
-    { requireSync: true },
-  );
-  protected readonly summary = toSignal(toObservable(this.selected).pipe(
-    switchMap(job => job
-      ? adminReadState(this.injector.get(AdminNotificationsApiService).getDeliverySummary(job.jobId, true))
-      : of(null)),
-  ));
+  protected readonly history = adminCatalogRead('notifications.summary.read', () => {
+    this.readRevision();
+    return this.live ? () => this.injector.get(AdminNotificationsApiService).listHistory() : null;
+  });
+  protected readonly selected = computed(() => {
+    const history = this.history();
+    return history.kind === 'ready'
+      ? history.data.find(job => job.jobId === this.selection()?.jobId) ?? null
+      : null;
+  });
+
+  protected readonly summary = adminCatalogRead('notifications.summary.read', () => {
+    this.readRevision();
+    const job = this.selected();
+    return this.live && job
+      ? () => this.injector.get(AdminNotificationsApiService).getDeliverySummary(job.jobId, true)
+      : null;
+  }, true);
 }

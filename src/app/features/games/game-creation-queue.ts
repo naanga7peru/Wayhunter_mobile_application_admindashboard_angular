@@ -5,6 +5,7 @@ export interface GameAdminQueueItemDto {
   readonly creatorUserId: string;
   readonly creatorNameSnapshot: string;
   readonly gameTitle: string;
+  readonly isFlaggedForReview?: boolean;
   readonly submittedAtUtc: string;
 }
 

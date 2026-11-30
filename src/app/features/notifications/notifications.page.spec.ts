@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -107,26 +109,36 @@ describe('Notifications Management page', () => {
     [403, 'Access denied.'],
     [500, 'Notification data could not be loaded.'],
     [503, 'Notification history is unavailable.'],
-  ])('renders an authorized route loading state and handles HTTP %s', (status, message) => {
+  ])('renders an authorized route loading state and handles HTTP %s', async (status, message) => {
     const read = new Subject<readonly NotificationJobReceipt[]>();
     TestBed.configureTestingModule({ providers: [
       { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
       { provide: AdminNotificationsApiService, useValue: { listHistory: () => read } },
+      { provide: AdminBrowserAuthService, useValue: { session: signal({
+        userId: 'admin', expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
+        permissions: ['notifications.summary.read'],
+      }) } },
     ] });
     const { fixture, page } = render();
     expect(page.querySelector('#schedule-history-status')?.textContent).toContain('Loading');
+    await fixture.whenStable();
     read.error(new ApiError(status, 'Test response'));
     fixture.detectChanges();
     expect(page.querySelector('#schedule-history-status')?.textContent).toContain(message);
   });
 
-  it('shows an empty history only after the protected read returns an empty list', () => {
+  it('shows an empty history only after the protected read returns an empty list', async () => {
     const read = new Subject<readonly NotificationJobReceipt[]>();
     TestBed.configureTestingModule({ providers: [
       { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
       { provide: AdminNotificationsApiService, useValue: { listHistory: () => read } },
+      { provide: AdminBrowserAuthService, useValue: { session: signal({
+        userId: 'admin', expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
+        permissions: ['notifications.summary.read'],
+      }) } },
     ] });
     const { fixture, page } = render();
+    await fixture.whenStable();
     read.next([]);
     fixture.detectChanges();
     expect(page.textContent).toContain('No notification schedules were returned.');

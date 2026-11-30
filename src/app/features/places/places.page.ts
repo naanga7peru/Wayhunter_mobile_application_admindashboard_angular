@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { defer, of, Subject } from 'rxjs';
+import { adminCatalogMessages, adminCatalogRead } from '../../core/http/admin-catalog-read';
 import { scopedAdminRead } from '../../core/http/admin-read-state';
 import { AdminPublishedPlacesApiService, publishedPlacesPermission } from './admin-published-places-api.service';
 
@@ -35,10 +36,21 @@ export class PlacesPage {
     }), this.refresh)
     : of({ kind: 'unavailable' } as const), { requireSync: true });
   protected readonly selectedId = signal<string | null>(null);
+  private readonly detailRevision = signal(0);
+  protected readonly detail = adminCatalogRead(publishedPlacesPermission, () => {
+    this.detailRevision();
+    const id = this.selectedId();
+    return this.api && id ? () => this.api!.detail(id) : null;
+  }, true);
+  protected readonly detailMessages = { ...adminCatalogMessages, unavailable: 'Place details are unavailable.' };
   protected readonly selected = computed(() => {
-    const result = this.result();
-    return result.kind === 'ready' ? result.data.items.find(place => place.placeId === this.selectedId()) : undefined;
+    const detail = this.detail();
+    return detail.kind === 'ready' ? detail.data : undefined;
   });
+
+  protected refreshDetails(): void {
+    this.detailRevision.update(revision => revision + 1);
+  }
   protected readonly catalogState = computed<keyof typeof catalogMessages>(() => {
     const result = this.result();
     if (result.kind !== 'ready') return result.kind;

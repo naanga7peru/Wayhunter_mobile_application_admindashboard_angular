@@ -95,6 +95,7 @@
                 <div class="details-content">
                   <div class="details-title">
                     <p>{{ item.gameTitle }}</p>
+                    @if (live && item.isFlaggedForReview) { <p>Flagged for review</p> }
                     <wh-status-badge [label]="pendingStatus" tone="warning" />
                   </div>
                   <dl>

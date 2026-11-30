@@ -10,7 +10,7 @@
 
   <p class="availability-message" id="settings-availability" role="status" aria-live="polite">
     @if (live) {
-      <strong>System settings, session administration and audit history are unavailable.</strong>
+      <strong>This workspace shows your current session and authorized voucher stock access history.</strong>
     } @else {
       <strong>Settings, session management and audit data are unavailable.</strong>
       No protected Admin contracts are currently available for these operations. This page does not request or change data.
@@ -40,6 +40,22 @@
 
   <div class="content-grid">
     <div class="column">
+      @if (live) {
+        <section class="card panel" aria-labelledby="own-audit-title">
+          <h3 id="own-audit-title">My voucher stock access</h3>
+          <button type="button" (click)="refreshAudit()">Refresh my audit history</button>
+          @let audit = ownAudit();
+          @if (audit.kind === 'ready') {
+            <ul>
+              @for (entry of audit.data; track $index) {
+                <li>{{ entry.action }} · {{ entry.occurredAtUtc | date:'medium':'UTC' }} UTC</li>
+              } @empty { <li>No audited stock reads for this account.</li> }
+            </ul>
+          } @else {
+            <p role="status">{{ auditMessages[audit.kind] }}</p>
+          }
+        </section>
+      }
       <section class="card panel" aria-labelledby="system-settings-title">
         <div class="panel-heading">
           <div><p class="eyebrow">Configuration</p><h3 id="system-settings-title">System Settings</h3></div>
@@ -84,6 +100,7 @@
     </div>
 
     <div class="column">
+
       <section class="card panel" aria-labelledby="sessions-title">
         <div class="panel-heading">
           <div><p class="eyebrow">Authentication</p><h3 id="sessions-title">Admin Sessions</h3></div>

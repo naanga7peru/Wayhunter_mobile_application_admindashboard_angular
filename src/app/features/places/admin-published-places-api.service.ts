@@ -7,6 +7,7 @@ export interface PublishedPlace {
   readonly placeId: string;
   readonly placeName: string;
   readonly district: string;
+  readonly publicationStatus?: 'Published';
 }
 
 interface PublishedPlacesPage {
@@ -17,6 +18,12 @@ interface PublishedPlacesPage {
 @Injectable({ providedIn: 'root' })
 export class AdminPublishedPlacesApiService {
   private readonly api = inject(ApiClientService);
+
+  detail(placeId: string) {
+    return this.api.getBrowserAdminRead<PublishedPlace>(
+      `/api/admin/places/published/${placeId}`, publishedPlacesPermission,
+    );
+  }
 
   list(page: number, search: string, district: string) {
     const params = new URLSearchParams({ page: String(page), search, district });

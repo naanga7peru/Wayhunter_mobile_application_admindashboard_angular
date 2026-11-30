@@ -96,6 +96,11 @@
 
     <section class="card panel" aria-labelledby="places-details-title">
       <h3 id="places-details-title">Place details</h3>
+      @if (selectedId() && detail().kind !== 'ready') {
+        @let detailState = detail().kind;
+        @if (detailState !== 'ready') { <p role="status">{{ detailMessages[detailState] }}</p> }
+        <button type="button" (click)="refreshDetails()">Refresh place details</button>
+      }
       @if (selected(); as place) {
         <div class="detail">
           <h4>{{ place.placeName }}</h4>

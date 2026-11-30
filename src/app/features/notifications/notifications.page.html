@@ -130,14 +130,15 @@
 
       <section class="card panel" aria-labelledby="schedule-history-title">
         <div class="panel-heading">
-          <div><p class="eyebrow">History</p><h3 id="schedule-history-title">Schedule History</h3></div>
+          <div><p class="eyebrow">History</p><h3 id="schedule-history-title">Schedule History</h3>
+          @if (live) { <button type="button" (click)="readRevision.update(incrementRevision)">Refresh history and summary</button> }</div>
         </div>
         @if (history(); as result) {
           @if (result.kind === 'ready') {
             <ul>
               @for (job of result.data; track job.jobId) {
                 <li>
-                  <button type="button" (click)="selected.set(job)" [attr.aria-pressed]="selected()?.jobId === job.jobId">
+                  <button type="button" (click)="selection.set(job)" [attr.aria-pressed]="selected()?.jobId === job.jobId">
                     {{ job.dueAtUtc | date:'medium':'UTC' }} · {{ job.jobId }}
                   </button>
                 </li>
@@ -172,7 +173,7 @@
         <div class="panel-heading">
           <div><p class="eyebrow">Delivery outcomes</p><h3 id="delivery-summary-title">Delivery Summary</h3></div>
         </div>
-        @if (summary(); as result) {
+        @if (selected() && summary(); as result) {
           @if (result.kind === 'ready') {
             @if (result.data.jobId === selected()?.jobId) {
               <dl class="delivery-list">

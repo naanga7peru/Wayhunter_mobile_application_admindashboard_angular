@@ -6,6 +6,7 @@ export interface AdminUserEntry {
   readonly displayName: string;
   readonly status: 0 | 1 | 2 | 3;
   readonly createdAtUtc: string;
+  readonly isVerified?: boolean;
 }
 
 export interface AdminUserPage {

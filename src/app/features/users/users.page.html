@@ -115,6 +115,7 @@
           <h4>Account status</h4>
           @if (selected(); as account) {
             <p>{{ statusLabels[account.status] }}</p>
+            @if (account.isVerified !== undefined) { <p>{{ account.isVerified ? 'Verified' : 'Unverified' }}</p> }
           } @else {
             <p>Account status is unavailable.</p>
           }
