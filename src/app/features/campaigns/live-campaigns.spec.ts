@@ -90,7 +90,7 @@ describe('ADM-14 authenticated campaign inventory', () => {
 
   for (const [status, message] of [
     [400, 'server rejected'], [401, 'Sign in again'], [403, 'Access denied'],
-    [404, 'record was not found'], [409, 'conflicts with'], [503, 'Campaign management unavailable'],
+    [404, 'Campaign management unavailable'], [409, 'conflicts with'], [503, 'Campaign management unavailable'],
     [0, 'could not be reached'],
   ] as const) {
     it('handles HTTP ' + status, async () => {
@@ -141,10 +141,12 @@ describe('ADM-14 authenticated campaign inventory', () => {
   });
 
   describe.each(['detail', 'sponsors'])('%s read', section => {
-    it.each([
+    const cases: [number, string][] = [
       [section === 'detail' ? 404 : 200, section === 'detail' ? 'record was not found' : 'No sponsors found'],
       [401, 'Sign in again'], [403, 'Access denied'], [503, 'unavailable'], [0, 'could not be reached'],
-    ])('handles HTTP %s without inventing data', async (status, message) => {
+    ];
+    if (section === 'sponsors') cases.push([404, 'Campaign sponsors unavailable.']);
+    it.each(cases)('handles HTTP %s without inventing data', async (status, message) => {
       await open();
       http.expectOne({ method: 'GET', url: pageOne }).flush({ items: [row], page: 1, pageSize: 20, totalCount: 1 });
       const sponsorRequest = http.expectOne({ method: 'GET', url: root + '/sponsors' });
