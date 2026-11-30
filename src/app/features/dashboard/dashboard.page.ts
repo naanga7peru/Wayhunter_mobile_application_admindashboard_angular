@@ -24,6 +24,22 @@ interface LiveCountState {
   readonly loading: boolean;
 }
 
+function decodeDailyCounts(response: unknown, days: number) {
+  const points = adminRecord(response)['points'];
+  if (!Array.isArray(points) || points.length !== days) throw new TypeError('Invalid daily series.');
+  let previous = Number.NaN;
+  return points.map((item, index) => {
+    const { dateUtc, count } = adminRecord(item);
+    if (typeof dateUtc !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateUtc) ||
+        !isDate(dateUtc) || new Date(dateUtc).toISOString().slice(0, 10) !== dateUtc || !isCount(count) ||
+        (index > 0 && Date.parse(dateUtc) - previous !== 86_400_000)) {
+      throw new TypeError('Invalid daily bucket.');
+    }
+    previous = Date.parse(dateUtc);
+    return { label: dateUtc, value: count };
+  });
+}
+
 const activityTones: Record<ActivityStatus, StatusTone> = {
   'Completed': 'success',
   'Pending review': 'warning',
@@ -120,28 +136,41 @@ export class DashboardPage {
     ...adminCatalogMessages,
     unavailable: 'This reporting service is unavailable.',
   };
+  protected readonly plannedWindow = signal('upcoming-30');
+  private readonly plannedRevision = signal(0);
+  protected readonly plannedWindows: readonly FilterOption[] = [
+    { value: 'upcoming-7', label: 'Next 7 days, including today' },
+    { value: 'upcoming-30', label: 'Next 30 days, including today' },
+    { value: 'upcoming-90', label: 'Next 90 days, including today' },
+    { value: 'previous-7', label: 'Previous 7 full days' },
+    { value: 'previous-30', label: 'Previous 30 full days' },
+    { value: 'previous-90', label: 'Previous 90 full days' },
+  ];
+  protected readonly plannedTrips = this.authenticatedWorkspace
+    ? adminCatalogRead('trips.directory.read', () => {
+        this.plannedRevision();
+        const [window, days] = this.plannedWindow().split('-');
+        return () => this.api.getBrowserAdminRead<unknown>(
+          `/api/admin/dashboard/planned-trips?days=${days}&window=${window}`, 'trips.directory.read',
+        ).pipe(map(response => decodeDailyCounts(response, Number(days))));
+      })
+    : null;
+  protected readonly hasPlannedTrips = computed(() => {
+    const state = this.plannedTrips?.();
+    return state?.kind === 'ready' && state.data.some(point => point.value > 0);
+  });
+  protected selectPlannedWindow(value: string): void {
+    if (this.plannedWindows.some(option => option.value === value)) this.plannedWindow.set(value);
+  }
+  protected retryPlannedTrips(): void {
+    this.plannedRevision.update(revision => revision + 1);
+  }
   protected readonly registrations = this.authenticatedWorkspace
     ? adminCatalogRead('users.directory.read', () => {
         const range = this.range();
         return () => this.api.getBrowserAdminRead<unknown>(
           `/api/admin/dashboard/registrations?days=${range}`, 'users.directory.read',
-        ).pipe(map(response => {
-          const points = adminRecord(response)['points'];
-          if (!Array.isArray(points) || points.length !== Number(range)) {
-            throw new TypeError('Invalid registration series.');
-          }
-          let previous = Number.NaN;
-          return points.map((item, index) => {
-            const { dateUtc, count } = adminRecord(item);
-            if (typeof dateUtc !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateUtc) ||
-                !isDate(dateUtc) || !isCount(count) ||
-                (index > 0 && Date.parse(dateUtc) - previous !== 86_400_000)) {
-              throw new TypeError('Invalid registration bucket.');
-            }
-            previous = Date.parse(dateUtc);
-            return { label: dateUtc, value: count };
-          });
-        }));
+        ).pipe(map(response => decodeDailyCounts(response, Number(range))));
       })
     : null;
   protected readonly ownAudit = this.authenticatedWorkspace
