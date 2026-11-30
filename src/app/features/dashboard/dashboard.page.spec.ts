@@ -19,11 +19,16 @@ describe('ADM-02 Dashboard', () => {
       expiresAtUtc: '2099-01-01T00:00:00Z',
       permissions: ['users.directory.read', 'settings.audit.own.read'],
     });
-    const getBrowserAdminRead = vi.fn((path: string) => path.includes('registrations')
-      ? of({ points: Array.from({ length: 7 }, (_, index) => ({
-          dateUtc: '2026-11-0' + (index + 1), count: index === 0 ? 1 : 0,
-        })) })
-      : of([{ action: 'Voucher stock read', occurredAtUtc: '2026-11-01T10:00:00Z' }]));
+    const getBrowserAdminRead = vi.fn((path: string) => {
+      if (!path.includes('registrations')) {
+        return of([{ action: 'Voucher stock read', occurredAtUtc: '2026-11-01T10:00:00Z' }]);
+      }
+      const lastWeek = path.endsWith('=7');
+      return of({ points: Array.from({ length: lastWeek ? 7 : 30 }, (_, index) => ({
+        dateUtc: new Date(Date.UTC(2026, 10, index + 1)).toISOString().slice(0, 10),
+        count: lastWeek && index === 0 ? 1 : 0,
+      })) });
+    });
     TestBed.configureTestingModule({
       providers: [
         { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
@@ -40,6 +45,15 @@ describe('ADM-02 Dashboard', () => {
     expect(page.querySelector('wayhunter-dashboard-chart')?.textContent).toContain('granted account scope');
     expect(page.textContent).toContain('Voucher inventory');
     expect(page.querySelector('time')?.dateTime).toBe('2026-11-01T10:00:00Z');
+
+    const range = page.querySelector('select')!;
+    range.value = '30';
+    range.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(getBrowserAdminRead).toHaveBeenCalledWith('/api/admin/dashboard/registrations?days=30', 'users.directory.read');
+    expect(page.querySelector('wayhunter-dashboard-chart')).toBeNull();
+    expect(page.textContent).toContain('No registrations in this date range.');
+    expect(getBrowserAdminRead.mock.calls.filter(([path]) => path.endsWith('/audit/own'))).toHaveLength(1);
 
     session.update(current => ({ ...current, permissions: [] }));
     await fixture.whenStable();
