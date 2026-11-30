@@ -6,6 +6,7 @@ import { catchError, defaultIfEmpty, defer, distinctUntilChanged, map, Observabl
 import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
 import { AdminDashboardApiService, AdminDashboardOverview, DASHBOARD_OVERVIEW_PERMISSION } from './data-access/admin-dashboard-api.service';
 import { ApiClientService } from '../../core/http/api-client.service';
+import { adminCatalogMessages, adminCatalogRead, adminRecord, isCount, isDate } from '../../core/http/admin-catalog-read';
 import { AdminDashboardKpiApiService } from './data-access/admin-dashboard-kpi-api.service';
 import { UiButton } from '../../shared/ui/button';
 import { UiCard } from '../../shared/ui/card';
@@ -115,6 +116,52 @@ export class DashboardPage {
   private readonly api = inject(ApiClientService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly range = signal<DashboardRange>('7');
+  protected readonly analyticsMessages = {
+    ...adminCatalogMessages,
+    unavailable: 'This reporting service is unavailable.',
+  };
+  protected readonly registrations = this.authenticatedWorkspace
+    ? adminCatalogRead('users.directory.read', () => {
+        const range = this.range();
+        return () => this.api.getBrowserAdminRead<unknown>(
+          `/api/admin/dashboard/registrations?days=${range}`, 'users.directory.read',
+        ).pipe(map(response => {
+          const points = adminRecord(response)['points'];
+          if (!Array.isArray(points) || points.length !== Number(range)) {
+            throw new TypeError('Invalid registration series.');
+          }
+          let previous = Number.NaN;
+          return points.map((item, index) => {
+            const { dateUtc, count } = adminRecord(item);
+            if (typeof dateUtc !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateUtc) ||
+                !isDate(dateUtc) || !isCount(count) ||
+                (index > 0 && Date.parse(dateUtc) - previous !== 86_400_000)) {
+              throw new TypeError('Invalid registration bucket.');
+            }
+            previous = Date.parse(dateUtc);
+            return { label: dateUtc, value: count };
+          });
+        }));
+      })
+    : null;
+  protected readonly ownAudit = this.authenticatedWorkspace
+    ? adminCatalogRead('settings.audit.own.read', () => () =>
+        this.api.getBrowserAdminRead<unknown>('/api/admin/settings/audit/own', 'settings.audit.own.read')
+          .pipe(map(response => {
+            if (!Array.isArray(response) || response.length > 50) throw new TypeError('Invalid own audit.');
+            return response.map(item => {
+              const { action, occurredAtUtc } = adminRecord(item);
+              if (action !== 'Voucher stock read' || !isDate(occurredAtUtc)) {
+                throw new TypeError('Invalid own audit entry.');
+              }
+              return { action, occurredAtUtc, module: 'Voucher inventory' };
+            });
+          })))
+    : null;
+  protected readonly hasRegistrations = computed(() => {
+    const state = this.registrations?.();
+    return state?.kind === 'ready' && state.data.some(point => point.value > 0);
+  });
   private readonly source = inject(DASHBOARD_DEMO_SOURCE);
   private readonly loads = new Subject<DashboardRange>();
   protected readonly fixtureCoverage = dashboardFixtureCoverage;

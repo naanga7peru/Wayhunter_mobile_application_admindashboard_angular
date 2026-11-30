@@ -19,15 +19,43 @@
     </section>
     <section class="analytics" aria-labelledby="live-analytics">
       <h2 class="section-title" id="live-analytics">Analytics overview</h2>
+      <wh-filter-select label="Registration date range (UTC)" [options]="ranges"
+        [value]="range()" (valueChange)="selectRange($event)" />
       <div class="charts">
-        <wh-card heading="Trips over time"><p>Unavailable</p></wh-card>
-        <wh-card heading="User growth"><p>Unavailable</p></wh-card>
+        <wh-card heading="Planned trips by start date">
+          <p>Reporting requires an approved read-only aggregate for trip plans. The existing trip directory records an audit write for each returned trip.</p>
+        </wh-card>
+        @if (registrations?.(); as result) {
+          @if (result.kind === 'ready' && hasRegistrations()) {
+            <wayhunter-dashboard-chart heading="User growth" kind="line" unit="registrations"
+              scope="granted account scope" [points]="result.data" />
+          } @else {
+            <wh-card heading="User growth">
+              <p>Daily registrations for accounts covered by your user directory grants (UTC).</p>
+              <p role="status">{{ result.kind === 'ready' ? 'No registrations in this date range.' : analyticsMessages[result.kind] }}</p>
+            </wh-card>
+          }
+        }
       </div>
     </section>
     <section class="district">
-      <wh-card heading="Trip activity by district"><p>Unavailable</p></wh-card>
+      <wh-card heading="Trip activity by district"><p>Reporting requires an approved district field or projection for trip plans.</p></wh-card>
     </section>
-    <wh-card class="activity operations" heading="Recent administrative activity"><p>Unavailable</p></wh-card>
+    <wh-card class="activity operations" heading="Recent administrative activity">
+      <p>Your recorded voucher stock reads (up to 50).</p>
+      @if (ownAudit?.(); as result) {
+        @if (result.kind === 'ready' && result.data.length) {
+          <ul>
+            @for (entry of result.data; track $index) {
+              <li><time [attr.datetime]="entry.occurredAtUtc">{{ entry.occurredAtUtc | date:'medium':'UTC' }} UTC</time>
+                · {{ entry.module }} · {{ entry.action }}</li>
+            }
+          </ul>
+        } @else {
+          <p role="status">{{ result.kind === 'ready' ? 'No recorded voucher stock reads.' : analyticsMessages[result.kind] }}</p>
+        }
+      }
+    </wh-card>
   } @else {
   <header class="intro">
     <div>

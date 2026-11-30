@@ -13,7 +13,7 @@ interface ChartRow { label: string; value: number; }
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <wh-card [heading]="heading()">
-      <p class="total"><strong>{{ total() | number }}</strong> {{ unit() }} in this sample period</p>
+      <p class="total"><strong>{{ total() | number }}</strong> {{ unit() }} in this {{ scope() || 'sample period' }}</p>
       <figure>
         <div class="plot" aria-hidden="true">
           <div class="scale"><span>{{ ceiling() | number }}</span><span>0</span></div>
@@ -37,7 +37,7 @@ interface ChartRow { label: string; value: number; }
       </figure>
       <details>
         <summary>View {{ unit() }} chart data</summary>
-        <wh-data-table [caption]="heading() + ' · sample data'" [rows]="rows()" [columns]="columns" [rowKey]="rowKey" />
+        <wh-data-table [caption]="heading() + ' · ' + (scope() || 'sample data')" [rows]="rows()" [columns]="columns" [rowKey]="rowKey" />
       </details>
     </wh-card>
   `,
@@ -74,11 +74,12 @@ export class DashboardChart {
   readonly heading = input.required<string>();
   readonly unit = input.required<string>();
   readonly kind = input.required<'bars' | 'line'>();
-  readonly points = input.required<readonly DashboardPoint[]>();
+  readonly points = input.required<readonly (DashboardPoint | ChartRow)[]>();
+  readonly scope = input('');
 
   protected readonly rows = computed<readonly ChartRow[]>(() => {
     const key = this.kind() === 'bars' ? 'trips' : 'newUsers';
-    return this.points().map(point => ({ label: point.label, value: point[key] }));
+    return this.points().map(point => 'value' in point ? point : { label: point.label, value: point[key] });
   });
   protected readonly total = computed(() => this.rows().reduce((sum, row) => sum + row.value, 0));
   protected readonly ceiling = computed(() => Math.max(1, ...this.rows().map(row => row.value)));
