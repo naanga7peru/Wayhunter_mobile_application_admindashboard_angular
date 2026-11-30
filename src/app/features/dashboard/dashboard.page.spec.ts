@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, NavigationEnd, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom, of, Subject } from 'rxjs';
+import { ApiError } from '../../core/http/api-error';
 import { routes } from '../../app.routes';
 import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
 import { ApiClientService, HealthResponse } from '../../core/http/api-client.service';
@@ -18,7 +19,8 @@ describe('ADM-02 Dashboard', () => {
       userId: 'admin', expiresAtUtc: '2099-01-01T00:00:00Z', permissions: ['trips.directory.read'],
     });
     const openings: Subject<unknown>[] = [];
-    const getBrowserAdminRead = vi.fn(() => {
+    const getBrowserAdminRead = vi.fn((path: string) => {
+      if (path.endsWith('/trip-activity-by-district')) return of(null);
       const response = new Subject<unknown>();
       openings.push(response);
       return response;
@@ -45,7 +47,7 @@ describe('ADM-02 Dashboard', () => {
     expect(planned.textContent).toContain('The response could not be loaded.');
     planned.querySelector('button')!.click();
     await fixture.whenStable();
-    expect(getBrowserAdminRead).toHaveBeenCalledTimes(2);
+    expect(getBrowserAdminRead.mock.calls.filter(([path]) => path === endpoint)).toHaveLength(2);
 
     const points = Array.from({ length: 30 }, (_, index) => ({
       dateUtc: new Date(Date.UTC(2026, 10, index + 1)).toISOString().slice(0, 10),
@@ -64,6 +66,58 @@ describe('ADM-02 Dashboard', () => {
     await fixture.whenStable();
     expect(planned.querySelector('wayhunter-dashboard-chart')).toBeNull();
     expect(planned.textContent).toContain('Access denied');
+  });
+
+  it('withholds district bars on unavailable and small-cell responses and clears them on grant loss', async () => {
+    const session = signal({
+      userId: 'admin', expiresAtUtc: '2099-01-01T00:00:00Z', permissions: ['trips.directory.read'],
+    });
+    let districtResponse = new Subject<unknown>();
+    const path = '/api/admin/dashboard/trip-activity-by-district';
+    const read = vi.fn((url: string) => url === path ? districtResponse : of(null));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+        { provide: AdminBrowserAuthService, useValue: { session } },
+        { provide: ApiClientService, useValue: { getBrowserAdminRead: read } },
+        { provide: AdminDashboardApiService, useValue: {} },
+        { provide: AdminDashboardKpiApiService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(DashboardPage);
+    await fixture.whenStable();
+    const district: HTMLElement = fixture.nativeElement.querySelector('section.district');
+    expect(read).toHaveBeenCalledWith(path, 'trips.directory.read');
+    expect(district.textContent).toContain('Loading');
+    districtResponse.error(new ApiError(503));
+    await fixture.whenStable();
+    expect(district.querySelector('.district-fill')).toBeNull();
+    expect(district.textContent).toContain('unavailable');
+
+    const epoch = Date.UTC(2026, 0, 1);
+    const length = 30 * 86_400_000;
+    const date = new Date(epoch + (Math.floor((Date.now() - epoch) / length) - 1) * length);
+    const periodId = 'utc30-' + date.toISOString().slice(0, 10);
+    const colombo = { districtCode: 'LK-11', districtName: 'Colombo', tripCount: 4 };
+    districtResponse = new Subject<unknown>();
+    district.querySelector('button')!.click();
+    await fixture.whenStable();
+    districtResponse.next({ periodId, districts: [colombo] });
+    await fixture.whenStable();
+    expect(district.querySelector('.district-fill')).toBeNull();
+    expect(district.textContent).toContain('The response could not be loaded.');
+
+    districtResponse = new Subject<unknown>();
+    district.querySelector('button')!.click();
+    await fixture.whenStable();
+    districtResponse.next({ periodId, districts: [{ ...colombo, tripCount: 5 }] });
+    await fixture.whenStable();
+    expect(district.querySelector('.district-fill')).toBeTruthy();
+    expect(district.querySelector('th[scope="row"]')?.textContent).toContain('Colombo');
+    session.update(current => ({ ...current, permissions: [] }));
+    await fixture.whenStable();
+    expect(district.querySelector('.district-fill')).toBeNull();
+    expect(district.textContent).toContain('Access denied');
   });
 
   it('renders scoped registrations and own activity, then clears the chart when the grant is lost', async () => {

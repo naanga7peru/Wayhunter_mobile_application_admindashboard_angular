@@ -56,7 +56,36 @@
       </div>
     </section>
     <section class="district">
-      <wh-card heading="Trip activity by district"><p>Trip plans do not have a canonical district field for reporting.</p></wh-card>
+      <wh-card heading="Trip activity by district">
+        @if (liveDistrictActivity?.(); as result) {
+          @if (result.kind === 'ready' && result.data.rows.length) {
+            <div class="district-table-scroll" role="region" aria-label="Published district trip counts" tabindex="0">
+              <table class="district-table">
+                <caption class="district-caption">Published trip counts for the 30-day UTC period starting {{ result.data.periodId.slice(6) }}</caption>
+                <thead><tr><th class="district-cell" scope="col">District</th><th class="district-cell" scope="col">Trip plans</th></tr></thead>
+                <tbody>
+                  @for (row of result.data.rows; track row.districtCode) {
+                    <tr>
+                      <th class="district-cell" scope="row">{{ row.districtName }}</th>
+                      <td class="district-cell trip-count">
+                        {{ row.tripCount | number }}
+                        <div class="district-track" aria-hidden="true">
+                          <span class="district-fill" [style.width.%]="100 * (row.tripCount / result.data.scale)"></span>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p role="status">{{ result.kind === 'ready' ? 'No district counts were published for this period.' : analyticsMessages[result.kind] }}</p>
+            @if (result.kind === 'unavailable' || result.kind === 'error' || result.kind === 'network') {
+              <button type="button" (click)="retryDistrictActivity()">Retry district activity</button>
+            }
+          }
+        }
+      </wh-card>
     </section>
     <wh-card class="activity operations" heading="Recent administrative activity">
       <p>Your recorded voucher stock reads (up to 50).</p>

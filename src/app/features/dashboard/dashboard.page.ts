@@ -14,6 +14,7 @@ import { TableColumn, UiDataTable } from '../../shared/ui/data-table';
 import { FilterOption, UiFilterSelect } from '../../shared/ui/filter-select';
 import { StatusTone, UiStatusBadge } from '../../shared/ui/status-badge';
 import { DashboardChart } from './components/dashboard-chart';
+import { decodeDistrictActivity } from './data-access/admin-district-activity';
 import { UiEmptyState, UiErrorState, UiLoadingState } from '../../shared/ui/states';
 import { DASHBOARD_DEMO_SOURCE, dashboardFixtureCoverage } from './data-access/dashboard-demo';
 import { ActivityStatus, DashboardActivity, DashboardRange, DashboardSnapshot, DashboardState } from './models/dashboard-view';
@@ -137,6 +138,18 @@ export class DashboardPage {
     unavailable: 'This reporting service is unavailable.',
   };
   protected readonly plannedWindow = signal('upcoming-30');
+  private readonly districtRevision = signal(0);
+  protected readonly liveDistrictActivity = this.authenticatedWorkspace
+    ? adminCatalogRead('trips.directory.read', () => {
+        this.districtRevision();
+        return () => this.api.getBrowserAdminRead<unknown>(
+          '/api/admin/dashboard/trip-activity-by-district', 'trips.directory.read',
+        ).pipe(map(decodeDistrictActivity));
+      })
+    : null;
+  protected retryDistrictActivity(): void {
+    this.districtRevision.update(revision => revision + 1);
+  }
   private readonly plannedRevision = signal(0);
   protected readonly plannedWindows: readonly FilterOption[] = [
     { value: 'upcoming-7', label: 'Next 7 days, including today' },
