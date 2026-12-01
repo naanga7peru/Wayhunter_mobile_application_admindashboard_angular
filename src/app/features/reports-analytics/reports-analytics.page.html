@@ -1,9 +1,7 @@
 <div class="reports">
 @if (authenticatedWorkspace) {
   <header class="intro"><h2>Reports &amp; Analytics</h2></header>
-  <wh-card heading="Unavailable">
-    <p role="status">A Backend cross-module reporting API is unavailable.</p>
-  </wh-card>
+  <p class="live-report-intro">Live reporting uses currently authorized module snapshots. Full cross-module historical analytics require a separate audited reporting API.</p>
   <wayhunter-admin-real-data-overview />
   <wh-card heading="Coins operations">
     <button whButton variant="outline" (click)="refreshCoins.next()" [disabled]="coinOperations().kind === 'loading'">

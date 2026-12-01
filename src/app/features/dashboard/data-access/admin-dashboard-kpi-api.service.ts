@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { EMPTY, Observable, expand, map, reduce, throwError } from 'rxjs';
-import { AdminCoinsApiService } from '../../coins-rewards/data-access/admin-coins-api.service';
+import { AdminRedemptionApiService } from '../../redemptions-settlements/data-access/admin-redemption-api.service';
 import { AdminGamesQueueApiService } from '../../games/data-access/admin-games-queue-api.service';
 import { AdminHunterApiService } from '../../hunter-verification/admin-hunter-api.service';
 
@@ -9,7 +9,7 @@ import { AdminHunterApiService } from '../../hunter-verification/admin-hunter-ap
 export class AdminDashboardKpiApiService {
   private readonly hunter = inject(AdminHunterApiService);
   private readonly games = inject(AdminGamesQueueApiService);
-  private readonly coins = inject(AdminCoinsApiService);
+  private readonly redemptions = inject(AdminRedemptionApiService);
 
   pendingHunterReviews(): Observable<number> {
     // This existing endpoint is already the complete Pending Review queue, not a page.
@@ -43,7 +43,11 @@ export class AdminDashboardKpiApiService {
   }
 
   pendingVoucherRequests(): Observable<number> {
-    // Backend-computed wallet/voucher report, not client-calculated Coins.
-    return this.coins.operations(true).pipe(map(report => report.pendingVoucherRequests));
+    return this.redemptions.listPending(1, true).pipe(map(page => {
+      if (!page || !Number.isSafeInteger(page.totalCount) || page.totalCount < 0) {
+        throw new TypeError('Invalid pending redemption count.');
+      }
+      return page.totalCount;
+    }));
   }
 }

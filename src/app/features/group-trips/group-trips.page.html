@@ -16,7 +16,7 @@
     </ul>
   </section>
 
-  <div class="review-grid">
+  <div class="review-grid" [class.record-stack]="live">
     <section class="card panel" aria-labelledby="group-trips-list">
       <h3 id="group-trips-list">Group trip directory</h3>
       @if (live) {
@@ -27,21 +27,47 @@
           @case ('error') { <p role="status">The session directory could not be loaded.</p> }
           @case ('unavailable') { <p role="status">The session directory is unavailable.</p> }
           @case ('ready') {
-            <ul>
-              @for (session of sessions.data.items; track session.sessionId) {
-                <li>
-                  <p>Trip {{ session.tripPlanId }}</p>
-                  @if (session.sessionStatus !== undefined) {
-                    <p>{{ sessionStatuses[session.sessionStatus] }}</p>
+            <div class="wh-directory-toolbar">
+              <div class="wh-directory-heading">
+                <p class="wh-directory-count" role="status">{{ visibleSessions().length }} of {{ sessions.data.items.length }} sessions on this page</p>
+                <label for="wh-group-session-search">Search trip or session ID</label>
+                <input #sessionFilter id="wh-group-session-search" type="search"
+                       autocomplete="off" placeholder="Search reference…"
+                       (input)="sessionSearch.set(sessionFilter.value)">
+              </div>
+            </div>
+            <div class="table-scroll wh-session-directory-scroll record-table" role="region"
+                 aria-label="Authorized group trip safety sessions" tabindex="0">
+              <table class="wh-session-directory-table">
+                <thead><tr>
+                  <th scope="col">Trip reference</th>
+                  <th scope="col">Session reference</th>
+                  <th scope="col">Session status</th>
+                  <th scope="col">Action</th>
+                </tr></thead>
+                <tbody>
+                  @for (session of visibleSessions(); track session.sessionId) {
+                    <tr>
+                      <td><code class="record-id" [title]="session.tripPlanId"><span aria-hidden="true">{{ session.tripPlanId.slice(0, 8) }}&#8230;</span><span class="visually-hidden">{{ session.tripPlanId }}</span></code></td>
+                      <td><code class="record-id" [title]="session.sessionId"><span aria-hidden="true">{{ session.sessionId.slice(0, 8) }}&#8230;</span><span class="visually-hidden">{{ session.sessionId }}</span></code></td>
+                      <td>
+                        <span class="wh-session-status" [class.wh-is-paused]="session.sessionStatus === 2"
+                              [class.wh-is-active]="session.sessionStatus === 1">
+                          {{ session.sessionStatus === undefined ? 'Unknown' : (sessionStatuses[session.sessionStatus] ?? 'Unknown') }}
+                        </span>
+                      </td>
+                      <td>
+                        <button class="wh-view-session record-action" type="button"
+                                [attr.aria-label]="'View details for session ' + session.sessionId + ' in trip ' + session.tripPlanId"
+                                (click)="readSummary(session.tripPlanId, session.sessionId)">View details</button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td class="wh-empty-row" colspan="4">No matching authorized sessions on this page.</td></tr>
                   }
-                  <button type="button" (click)="readSummary(session.tripPlanId, session.sessionId)">
-                    View session {{ session.sessionId }}
-                  </button>
-                </li>
-              } @empty {
-                <li>No authorized sessions were found on this page.</li>
-              }
-            </ul>
+                </tbody>
+              </table>
+            </div>
             @if (page() > 1 || sessions.data.hasNext) {
               <nav aria-label="Safety session pages">
                 <button type="button" (click)="directoryPage(page() - 1)" [disabled]="page() === 1">Previous</button>
@@ -91,6 +117,7 @@
 
     <section class="card panel" aria-labelledby="group-trip-details">
       <h3 id="group-trip-details">Group trip details</h3>
+      @if (!live) {
       <div class="detail">
         <h4>Group trip overview</h4>
         <p>Group trip references require an authorized Admin directory.</p>
@@ -119,16 +146,22 @@
         <h4>Group activity history</h4>
         <p>Group activity history is unavailable.</p>
       </div>
+      } @else {
+        <p class="muted">Safety data requires access to the trip and session. GPS sharing requires separate member consent.</p>
+      }
       <section class="detail" aria-labelledby="group-safety-title">
         <h4 id="group-safety-title">Safety session information</h4>
         @if (live) {
-          <form aria-labelledby="group-safety-title" (submit)="$event.preventDefault(); readSummary(trip.value, session.value)">
+          <details>
+            <summary>Look up an exact trip and session</summary>
+          <form class="record-toolbar" aria-labelledby="group-safety-title" (submit)="$event.preventDefault(); readSummary(trip.value, session.value)">
             <div><label for="safety-trip-id">Trip ID</label>
               <input #trip id="safety-trip-id" required maxlength="36" autocomplete="off"></div>
             <div><label for="safety-session-id">Session ID</label>
               <input #session id="safety-session-id" required maxlength="36" autocomplete="off"></div>
             <button type="submit" [disabled]="!!target() && summary().kind === 'loading'">View safety summary</button>
           </form>
+          </details>
           @if (invalidTarget()) {
             <p role="alert">Enter valid trip and session IDs.</p>
           }

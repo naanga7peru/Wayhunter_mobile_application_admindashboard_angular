@@ -18,7 +18,7 @@
     </ul>
   </section>
 
-  <div class="review-grid">
+  <div class="review-grid" [class.record-stack]="live">
     <section class="card panel" aria-labelledby="hunter-queue-title">
       <h3 id="hunter-queue-title">Verification applications</h3>
       @if (!live) {
@@ -52,7 +52,8 @@
                  #queryInput (input)="search(queryInput.value)">
         </div>
       }
-      <div class="table-scroll" role="region" aria-label="Application table" tabindex="0">
+      <p class="wh-hunter-summary" aria-live="polite">Showing {{ visible().length }} of {{ filtered().length }} applications on this page</p>
+      <div class="table-scroll record-table" role="region" aria-label="Application table" tabindex="0">
         <table aria-labelledby="hunter-queue-title" aria-describedby="hunter-queue-status">
           <thead>
             <tr>
@@ -67,12 +68,12 @@
           <tbody>
             @for (row of visible(); track row.submissionId) {
               <tr>
-                <td>{{ row.placeName }}</td>
-                <td>{{ row.submissionId }}</td>
-                <td>{{ row.submittedAtUtc ? (row.submittedAtUtc | date:'medium') : 'Unavailable' }}</td>
-                <td>{{ statuses[row.status] ?? 'Unknown' }}</td>
+                <td><span class="wh-hunter-place" [attr.title]="row.placeName">{{ row.placeName }}</span></td>
+                <td><code class="record-id" [title]="row.submissionId"><span aria-hidden="true">{{ row.submissionId.slice(0, 8) }}&#8230;</span><span class="visually-hidden">{{ row.submissionId }}</span></code></td>
+                <td>{{ row.submittedAtUtc ? (row.submittedAtUtc | date:'dd MMM yyyy':'UTC') : 'Unavailable' }}</td>
+                <td><span class="wh-hunter-status">{{ statuses[row.status] ?? 'Unknown' }}</span></td>
                 <td>{{ row.district }}</td>
-                <td><button type="button" (click)="selectedId.set(row.submissionId)"
+                <td><button class="record-action" type="button" (click)="selectedId.set(row.submissionId)" [attr.aria-label]="'View application ' + row.submissionId"
                             [attr.aria-pressed]="selectedId() === row.submissionId">View application</button></td>
               </tr>
             }
@@ -108,6 +109,7 @@
           <p>Applicant identity and submission details are unavailable.</p>
         }
       </div>
+      @if (!live) {
       <div class="detail">
         <h4>Submitted verification evidence</h4>
         <p>Capture district, location, photos, live 360° evidence and nearby duplicate candidates require authorized evidence access.</p>
@@ -125,6 +127,9 @@
           <button type="button" disabled>Hold</button>
         </div>
       </div>
+      } @else {
+        <p class="muted">Evidence, review history, and decisions require separate access.</p>
+      }
     </section>
   </div>
 </section>

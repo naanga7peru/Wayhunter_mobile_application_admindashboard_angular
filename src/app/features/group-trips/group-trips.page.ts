@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { defer, EMPTY, of, Subject } from 'rxjs';
@@ -31,6 +31,15 @@ export class GroupTripsPage {
   protected readonly directory = toSignal(this.api
     ? scopedAdminRead('group-trips.safety.read', defer(() => this.api!.listSessions(this.page())), this.refreshDirectory)
     : of({ kind: 'unavailable' } as const), { requireSync: true });
+  protected readonly sessionSearch = signal('');
+  protected readonly visibleSessions = computed(() => {
+    const state = this.directory();
+    if (state.kind !== 'ready') return [];
+    const term = this.sessionSearch().trim().toLowerCase();
+    if (!term) return state.data.items;
+    return state.data.items.filter(session =>
+      session.tripPlanId.toLowerCase().includes(term) || session.sessionId.toLowerCase().includes(term));
+  });
   protected readonly target = signal<AdminSafetyTarget | null>(null);
   protected readonly invalidTarget = signal(false);
   private readonly refresh = new Subject<void>();

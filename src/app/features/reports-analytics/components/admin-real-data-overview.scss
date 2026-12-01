@@ -4,8 +4,68 @@
 .refresh { display: inline-block; border: 1px solid var(--control-border); border-radius: 0.5rem; padding: 0.6rem 0.9rem; background: transparent; color: inherit; cursor: pointer; margin: 0.25rem 0 0.75rem; }
 .refresh:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .metric-list { margin: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap: 0.7rem; }
-.metric { display: flex; flex-direction: column; gap: 0.35rem; border: 1px solid var(--line); border-radius: 0.65rem; padding: 0.9rem; background: var(--surface); border-block-start: 2px solid var(--gold); }
+.metric {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+  background: var(--surface-secondary);
+}
 .metric dt { font-size: .88rem; }
-.metric dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.metric .source-count { margin: 0; text-align: end; font-weight: 650; font-variant-numeric: tabular-nums; }
 
 .refresh:hover:not(:disabled) { background: var(--wash); }
+
+/* WAYHUNTER-LIVE-REPORT-V3-START */
+:host { display: block; min-width: 0; margin: 0; }
+.wh-live-report { display: grid; gap: 1.2rem; min-width: 0; color: #153354; }
+.wh-live-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+.wh-live-kicker { font-size: .72rem; font-weight: 800; color: #9c7527; letter-spacing: .13em; margin: 0 0 .2rem; }
+.wh-live-title { font-size: clamp(1.35rem,2vw,1.8rem); font-weight: 750; line-height: 1.25; margin: .1rem 0 .5rem; }
+.wh-live-description, .wh-live-footnote { margin: 0; color: #596b7f; line-height: 1.55; font-size: .91rem; }
+.wh-live-description { max-width: 65ch; }
+.wh-live-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.wh-live-button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: .65rem .95rem; color: #163455; background: #fff; border: 1px solid #c5cfdc; border-radius: .65rem; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
+.wh-live-button-primary { background: #123660; color: #fff; border-color: #123660; }
+.wh-live-button:hover:not(:disabled) { filter: brightness(.96); }
+.wh-live-button:focus-visible, .wh-live-filterbar select:focus-visible { outline: 3px solid #b8923d; outline-offset: 2px; }
+.wh-live-button:disabled { opacity: .48; cursor: not-allowed; }
+.wh-live-feedback { margin: -.75rem 0 0; color: #376248; font-size: .85rem; min-height: 0; }
+.wh-live-feedback:empty { display: none; }
+.wh-live-summary { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; }
+.wh-live-summary-card { min-width: 0; display: grid; gap: .35rem; padding: 1rem 1.1rem; background: #fff; border: 1px solid #e2e7ec; border-top: 3px solid #d3ad57; border-radius: .9rem; box-shadow: 0 4px 12px rgb(18 54 96 / 4%); }
+.wh-live-summary-card span { font-size: .93rem; font-weight: 650; }
+.wh-live-summary-card strong { font-size: clamp(1.65rem,2.4vw,2.15rem); color: #143c69; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.wh-live-summary-card small { color: #68798a; font-size: .78rem; }
+.wh-live-filterbar { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; padding: .95rem; border: 1px solid #e3e8ee; background: #f8fafc; border-radius: .8rem; }
+.wh-live-filterbar label { display: grid; gap: .35rem; color: #163455; font-weight: 700; font-size: .88rem; min-width: min(100%, 14rem); }
+.wh-live-filterbar select { width: 100%; min-height: 42px; padding: .55rem .7rem; font: inherit; font-weight: 500; border: 1px solid #ccd6df; background: #fff; color: #163455; border-radius: .5rem; }
+.wh-live-filter-count { margin: 0 0 .55rem auto; color: #607185; font-size: .83rem; }
+.wh-live-content { display: grid; grid-template-columns: minmax(0,1.06fr) minmax(0,1fr); gap: 1rem; align-items: start; }
+.wh-live-chart-panel, .wh-live-table-panel { min-width: 0; padding: 1.15rem; background: #fff; border: 1px solid #e0e6ec; border-radius: .9rem; }
+.wh-live-chart-panel h3, .wh-live-table-panel h3 { margin: 0 0 .55rem; font-size: 1.13rem; }
+.wh-live-bars { display: grid; gap: .95rem; margin-top: 1.15rem; }
+.wh-live-bar-row { min-width: 0; display: grid; gap: .32rem; }
+.wh-live-bar-label { display: flex; align-items: baseline; justify-content: space-between; gap: .65rem; font-size: .83rem; }
+.wh-live-bar-label span { min-width: 0; overflow-wrap: anywhere; color: #324b67; }
+.wh-live-bar-label strong { flex: none; font-variant-numeric: tabular-nums; color: #173c67; }
+.wh-live-track { height: 11px; overflow: hidden; background: #eef2f6; border-radius: 99px; }
+.wh-live-fill { height: 100%; background: linear-gradient(90deg,#173c68,#6f9dce); border-radius: inherit; }
+.wh-live-empty { margin: 1.3rem 0; color: #596b7f; }
+.wh-live-table-scroll { overflow: auto; max-height: 480px; margin-top: .9rem; border: 1px solid #e1e7ee; border-radius: .7rem; }
+.wh-live-table { border-collapse: collapse; width: 100%; font-size: .83rem; }
+.wh-live-table th, .wh-live-table td { padding: .7rem .65rem; text-align: left; vertical-align: middle; border-bottom: 1px solid #e8edf3; }
+.wh-live-table thead { background: #f4f7fa; position: sticky; top: 0; z-index: 1; }
+.wh-live-table tbody th { min-width: 12rem; color: #223c58; font-weight: 650; }
+.wh-live-table tbody th small { display: block; font-weight: 400; color: #768494; font-size: .73rem; line-height: 1.4; margin-top: .2rem; }
+.wh-live-table td:last-child { min-width: 6rem; font-weight: 700; color: #1e5680; font-variant-numeric: tabular-nums; }
+.wh-live-table td[data-kind='denied'] { color: #9a602b; }
+.wh-live-table td[data-kind='unavailable'],.wh-live-table td[data-kind='error'] { color: #a63a48; }
+.wh-live-policy { padding-top: .9rem; border-top: 1px solid #e4e8ef; }
+@media (max-width:1100px) { .wh-live-summary { grid-template-columns: repeat(2,minmax(0,1fr)); } .wh-live-content { grid-template-columns: 1fr; } }
+@media (max-width:560px) { .wh-live-summary { grid-template-columns: 1fr; } .wh-live-actions { width: 100%; } .wh-live-button { flex: 1; } .wh-live-filterbar label { width: 100%; } .wh-live-filter-count { margin: 0; } .wh-live-chart-panel,.wh-live-table-panel { padding: .8rem; } }
+@media (prefers-reduced-motion: reduce) { .wh-live-fill { transition: none; } }
+/* WAYHUNTER-LIVE-REPORT-V3-END */

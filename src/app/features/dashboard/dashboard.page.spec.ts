@@ -5,14 +5,51 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom, of, Subject } from 'rxjs';
 import { routes } from '../../app.routes';
 import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
-import { ApiClientService, HealthResponse } from '../../core/http/api-client.service';
-import { AdminDashboardApiService } from './data-access/admin-dashboard-api.service';
+import { ApiClientService } from '../../core/http/api-client.service';
+import { ApiError } from '../../core/http/api-error';
+import { AdminDashboardApiService, AdminDashboardOverview } from './data-access/admin-dashboard-api.service';
 import { AdminDashboardKpiApiService } from './data-access/admin-dashboard-kpi-api.service';
 import { DASHBOARD_DEMO_SOURCE, getDashboardDemo } from './data-access/dashboard-demo';
 import { DashboardRange, DashboardSourceResult } from './models/dashboard-view';
 import { DashboardPage } from './dashboard.page';
 
 describe('ADM-02 Dashboard', () => {
+  it('shows only authorized KPI values and clears them when access changes', async () => {
+    const session = signal({
+      userId: 'admin', expiresAtUtc: '2099-01-01T00:00:00Z',
+      permissions: ['dashboard.overview.read', 'hunter.verification.read'],
+    });
+    const overview = new Subject<AdminDashboardOverview>();
+    const reviews = new Subject<number>();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+        { provide: AdminBrowserAuthService, useValue: { session } },
+        { provide: ApiClientService, useValue: {} },
+        { provide: AdminDashboardApiService, useValue: { readOverview: () => overview } },
+        { provide: AdminDashboardKpiApiService, useValue: { pendingHunterReviews: () => reviews } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DashboardPage);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    const cards = page.querySelectorAll('.metric-card');
+    expect(cards[0].textContent).toContain('Loading');
+
+    overview.next({ activeVerifiedAccounts: 2, activeTrips: 0 });
+    reviews.error(new ApiError(403));
+    await fixture.whenStable();
+    expect(cards[0].querySelector('.metric-value')?.textContent?.trim()).toBe('2');
+    expect(cards[1].querySelector('.metric-value')?.textContent?.trim()).toBe('0');
+    expect(cards[2].textContent).toContain('Access denied');
+    expect(cards[2].querySelector('.metric-value')).toBeNull();
+
+    session.update(current => ({ ...current, permissions: [] }));
+    await fixture.whenStable();
+    expect(cards[0].textContent).toContain('Access denied');
+    expect(page.querySelector('.metric-value')).toBeNull();
+  });
+
   it('loads only validated planned-trip counts, retries failures, and removes data upon grant loss', async () => {
     const session = signal({
       userId: 'admin', expiresAtUtc: '2099-01-01T00:00:00Z', permissions: ['trips.directory.read'],
@@ -36,7 +73,7 @@ describe('ADM-02 Dashboard', () => {
     await fixture.whenStable();
     const page: HTMLElement = fixture.nativeElement;
     const planned = page.querySelector('[aria-label="Planned trip start dates"]')!;
-    const endpoint = '/api/admin/dashboard/planned-trips?days=30&window=upcoming';
+    const endpoint = '/api/admin/dashboard/acceptance-analytics/planned-trips?days=30&window=upcoming';
     expect(getBrowserAdminRead).toHaveBeenCalledWith(endpoint, 'trips.directory.read');
     expect(planned.querySelector('[role="status"]')?.textContent).toContain('Loading');
 
@@ -94,7 +131,7 @@ describe('ADM-02 Dashboard', () => {
     const fixture = TestBed.createComponent(DashboardPage);
     await fixture.whenStable();
     const page: HTMLElement = fixture.nativeElement;
-    expect(getBrowserAdminRead).toHaveBeenCalledWith('/api/admin/dashboard/registrations?days=7', 'users.directory.read');
+    expect(getBrowserAdminRead).toHaveBeenCalledWith('/api/admin/dashboard/acceptance-analytics/registrations?days=7', 'users.directory.read');
     expect(page.querySelector('wayhunter-dashboard-chart')?.textContent).toContain('granted account scope');
     expect(page.textContent).toContain('Voucher inventory');
     expect(page.querySelector('time')?.dateTime).toBe('2026-11-01T10:00:00Z');
@@ -103,7 +140,7 @@ describe('ADM-02 Dashboard', () => {
     range.value = '30';
     range.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    expect(getBrowserAdminRead).toHaveBeenCalledWith('/api/admin/dashboard/registrations?days=30', 'users.directory.read');
+    expect(getBrowserAdminRead).toHaveBeenCalledWith('/api/admin/dashboard/acceptance-analytics/registrations?days=30', 'users.directory.read');
     expect(page.querySelector('wayhunter-dashboard-chart')).toBeNull();
     expect(page.textContent).toContain('No registrations in this date range.');
     expect(getBrowserAdminRead.mock.calls.filter(([path]) => path.endsWith('/audit/own'))).toHaveLength(1);
@@ -113,6 +150,77 @@ describe('ADM-02 Dashboard', () => {
     expect(page.querySelector('wayhunter-dashboard-chart')).toBeNull();
     expect(page.querySelector('time')).toBeNull();
     expect(page.textContent).toContain('Access denied');
+  });
+
+  it('renders 7, 30 and 90 UTC buckets and keeps failed responses out of User Growth', async () => {
+    const session = signal({
+      userId: 'admin', expiresAtUtc: '2099-01-01T00:00:00Z', permissions: ['users.directory.read'],
+    });
+    const invalidateReadSession = vi.fn();
+    const requests: Subject<unknown>[] = [];
+    const getBrowserAdminRead = vi.fn(() => {
+      const response = new Subject<unknown>();
+      requests.push(response);
+      return response;
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+        { provide: AdminBrowserAuthService, useValue: { session, invalidateReadSession } },
+        { provide: ApiClientService, useValue: { getBrowserAdminRead } },
+        { provide: AdminDashboardApiService, useValue: {} },
+        { provide: AdminDashboardKpiApiService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(DashboardPage);
+    await fixture.whenStable();
+    const growth = (fixture.nativeElement as HTMLElement).querySelector('[aria-label="Registration growth"]')!;
+    const range = growth.querySelector('select')!;
+    for (const days of [7, 30, 90]) {
+      range.value = String(days);
+      range.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      expect(growth.textContent).toContain('Loading');
+      expect(getBrowserAdminRead).toHaveBeenLastCalledWith(
+        `/api/admin/dashboard/acceptance-analytics/registrations?days=${days}`, 'users.directory.read');
+      const points = Array.from({ length: days }, (_, index) => ({
+        dateUtc: new Date(Date.UTC(2026, 11, 2 - days + index)).toISOString().slice(0, 10),
+        count: days - index === 4 ? 1 : 0,
+      }));
+      requests.at(-1)!.next({ points });
+      await fixture.whenStable();
+      expect(growth.querySelector('polyline')).toBeTruthy();
+      expect(growth.querySelector('th')?.textContent).toContain('Date (UTC)');
+      expect(growth.querySelectorAll('tbody tr')).toHaveLength(days);
+      expect(Array.from(growth.querySelectorAll<HTMLTableRowElement>('tbody tr')).find(row =>
+        row.cells[1].textContent?.trim() === '1')?.cells[0].textContent).toContain('2026-11-28');
+    }
+
+    const retry = async () => {
+      growth.querySelector('button')!.click();
+      await fixture.whenStable();
+    };
+    requests.at(-1)!.next({ points: Array.from({ length: 90 }, () => ({ dateUtc: '2026-11-28', count: 0 })) });
+    await fixture.whenStable();
+    expect(growth.querySelector('polyline')).toBeNull();
+    expect(growth.textContent).toContain('The response could not be loaded.');
+    await retry();
+    requests.at(-1)!.error(new ApiError(503));
+    await fixture.whenStable();
+    expect(growth.textContent).toContain('This reporting service is unavailable.');
+    await retry();
+    requests.at(-1)!.error(new ApiError(403));
+    await fixture.whenStable();
+    expect(growth.textContent).toContain('Access denied');
+    expect(growth.querySelector('polyline')).toBeNull();
+
+    range.value = '7';
+    range.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    requests.at(-1)!.error(new ApiError(401));
+    await fixture.whenStable();
+    expect(invalidateReadSession).toHaveBeenCalledWith(session());
+    expect(growth.textContent).toContain('Sign in again');
   });
 
   const labels = ['Sample total users', 'Sample trips', 'Sample review requests opened',
@@ -135,27 +243,20 @@ describe('ADM-02 Dashboard', () => {
   }
 
   async function openDashboard(source?: (range: DashboardRange) => Subject<DashboardSourceResult>) {
-    const checks: Subject<HealthResponse>[] = [];
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
         ...(source ? [{ provide: DASHBOARD_DEMO_SOURCE, useValue: source }] : []),
         {
           provide: ApiClientService,
-          useValue: {
-            getHealth: () => {
-              const response = new Subject<HealthResponse>();
-              checks.push(response);
-              return response;
-            },
-          },
+          useValue: {},
         },
       ],
     });
 
     const harness = await RouterTestingHarness.create('/preview/dashboard');
     const page = harness.routeNativeElement!.querySelector('wayhunter-dashboard-page')!;
-    return { harness, page, checks };
+    return { harness, page };
   }
 
   async function openControlledDashboard() {
@@ -272,7 +373,7 @@ describe('ADM-02 Dashboard', () => {
       expect(page.querySelector('.metrics, .charts, .district-table, .sample-loaded-at')).toBeNull();
       expect(page.textContent).not.toContain('Showing previous sample data');
       expect(page.querySelectorAll('.review-list a')).toHaveLength(3);
-      expect(page.querySelector('.health-status')?.textContent).toBe('Not checked');
+      expect(page.textContent).not.toContain('Platform health');
       page.querySelector<HTMLButtonElement>('wh-error-state button')!.click();
       render({ kind: 'ready', view: getDashboardDemo('30') });
       expect(districtRows()).toEqual(['Kandy']);
@@ -304,7 +405,7 @@ describe('ADM-02 Dashboard', () => {
   });
 
   it('identifies sample data and lists review modules without pending counts', async () => {
-    const { page, checks } = await openDashboard();
+    const { page } = await openDashboard();
 
     expect(page.querySelector('.intro wh-status-badge')?.textContent).toContain('Demo / Sample Data');
     expect(page.querySelectorAll('.metrics wh-card')).toHaveLength(5);
@@ -319,12 +420,11 @@ describe('ADM-02 Dashboard', () => {
       '/preview/hazards',
       '/preview/redemptions-settlements',
     ]);
-    expect(page.querySelector('.health-status')?.textContent).toBe('Not checked');
-    expect(checks).toHaveLength(0);
+    expect(page.textContent).not.toContain('Platform health');
   });
 
   it('updates the rendered KPIs, charts and separate event feed to the known totals as the range changes', async () => {
-    const { harness, page, checks } = await openDashboard();
+    const { harness, page } = await openDashboard();
     const selector = page.querySelector('select')!;
     const modules = page.querySelector('.review-list')?.textContent;
     expect(selector.value).toBe('7');
@@ -358,7 +458,6 @@ describe('ADM-02 Dashboard', () => {
       expect(page.querySelector('.review-list')?.textContent).toBe(modules);
       expect(page.querySelector('.intro wh-status-badge')?.textContent?.trim()).toBe('Demo / Sample Data');
     }
-    expect(checks).toHaveLength(0);
   });
 
   it.each([
@@ -470,37 +569,8 @@ describe('ADM-02 Dashboard', () => {
     expect((await navigated).urlAfterRedirects).toBe(url);
   });
 
-  it('retries a failed health check and keeps production queue access denied after success', async () => {
-    const { harness, page, checks } = await openDashboard();
-    const button = page.querySelector<HTMLButtonElement>('.diagnostics button')!;
-    const status = page.querySelector('.health-status')!;
-    const metrics = page.querySelector('.metrics')?.textContent;
-    const source = page.querySelector('.dashboard-source')?.textContent;
-
-    button.click();
-    harness.detectChanges();
-    expect(button.disabled).toBe(true);
-    expect(status.textContent).toContain('Checking');
-    button.click();
-    expect(checks).toHaveLength(1);
-
-    checks[0].error(new Error('Backend offline'));
-    harness.detectChanges();
-    expect(status.textContent).toBe('Backend unavailable');
-    expect(page.querySelector('.dashboard-source')?.textContent).toBe(source);
-    expect(button.disabled).toBe(false);
-    expect(page.querySelector('.metrics')?.textContent).toBe(metrics);
-
-    button.click();
-    checks[1].next({ service: 'Wayhunter.Api', status: 'ok', timestampUtc: '2026-11-22T12:00:00Z' });
-    checks[1].complete();
-    harness.detectChanges();
-    expect(status.textContent).toBe('Backend connected');
-    expect(page.querySelector('.dashboard-source')?.textContent).toBe(source);
-    expect(button.disabled).toBe(false);
-    expect(page.querySelector('.metrics')?.textContent).toBe(metrics);
-    expect(page.querySelector('.intro wh-status-badge')?.textContent).toContain('Demo / Sample Data');
-
+  it('keeps protected queue routes behind login', async () => {
+    const { harness } = await openDashboard();
     const router = TestBed.inject(Router);
     for (const module of ['hunter-verification', 'hazards', 'redemptions-settlements']) {
       await harness.navigateByUrl('/admin/' + module);

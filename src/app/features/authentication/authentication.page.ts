@@ -6,8 +6,8 @@ import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.serv
   standalone: true,
   selector: 'wayhunter-authentication-page',
   template: `
-    <section class="pane" aria-labelledby="authentication-title">
-      <h2 id="authentication-title">Admin Authentication</h2>
+    <section class="session-panel pane" aria-labelledby="authentication-title">
+      <h2 id="authentication-title">{{ authenticatedWorkspace ? 'Session verification' : 'Admin Authentication' }}</h2>
       @if (!verifiedSession()) {
         <p>Admin session verification is unavailable.</p>
       }
@@ -19,6 +19,9 @@ import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.serv
     </section>
   `,
   styles: `
+    .session-panel { max-width: 44rem; }
+    .session-panel h2 { margin: 0 0 1rem; font-size: var(--text-section); }
+    dl { margin-block: 0; }
     dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; padding: .75rem 0; border-top: 1px solid var(--line); }
     dt { font-weight: 600; }
     dd { margin: 0; color: var(--muted); }
@@ -26,7 +29,7 @@ import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.serv
 })
 export class AdminAuthenticationPage {
   private readonly auth = inject(AdminBrowserAuthService);
-  private readonly authenticatedWorkspace = inject(ActivatedRoute, { optional: true })?.parent?.routeConfig?.path === 'admin';
+  protected readonly authenticatedWorkspace = inject(ActivatedRoute, { optional: true })?.parent?.routeConfig?.path === 'admin';
   protected verifiedSession(): boolean {
     return this.authenticatedWorkspace && this.auth.session() !== null;
   }

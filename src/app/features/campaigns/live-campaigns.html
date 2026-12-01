@@ -16,7 +16,7 @@
       </div>
     </div>
     @if (visibleCampaigns().length) {
-      <div class="table-scroll" role="region" aria-label="Campaign inventory" tabindex="0">
+      <div class="table-scroll record-table" role="region" aria-label="Campaign inventory" tabindex="0">
         <table aria-label="Campaigns">
           <thead><tr><th scope="col">Type</th><th scope="col">Sponsor</th><th scope="col">Status</th>
             <th scope="col">Start (UTC)</th><th scope="col">Details</th></tr></thead>
@@ -87,11 +87,16 @@
     <label for="sponsor-search">Search sponsors</label>
     <input id="sponsor-search" type="search" #sponsorBox [value]="sponsorSearch()" (input)="sponsorSearch.set(sponsorBox.value)" />
     @if (visibleSponsors().length) {
-      <ul>
-        @for (sponsor of visibleSponsors(); track sponsor.id) {
-          <li>{{ sponsor.name }}</li>
-        }
-      </ul>
+      <div class="record-table" role="region" aria-label="Sponsor directory" tabindex="0">
+              <table>
+                <thead><tr><th scope="col">Sponsor</th><th scope="col">Reference</th></tr></thead>
+                <tbody>
+                @for (sponsor of visibleSponsors(); track sponsor.id) {
+                  <tr><th scope="row">{{ sponsor.name }}</th><td><code class="record-id" [title]="sponsor.id"><span aria-hidden="true">{{ sponsor.id.slice(0, 8) }}&#8230;</span><span class="visually-hidden">{{ sponsor.id }}</span></code></td></tr>
+                }
+              </tbody>
+              </table>
+            </div>
     } @else { <p role="status">{{ directory.data.length ? 'No matching sponsors.' : 'No sponsors found.' }}</p> }
   } @else {
     <p role="status">{{ directory.kind === 'unavailable' ? 'Campaign sponsors unavailable.' : messages[directory.kind] }}</p>

@@ -131,3 +131,26 @@
 @media (width <= 64rem) {
   .sidebar { display: none; }
 }
+
+/* WAYHUNTER_GLOBAL_GAP_FIX_BEGIN */
+@media (width > 64rem) {
+  /* Fixed rail: independent nav scrolling on lengthy pages, full screen height. */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 25;
+    box-sizing: border-box;
+    width: 16rem;
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+  .sidebar-footer { flex-shrink: 0; }
+  .sidebar-collapsed .sidebar { display: none; }
+}
+/* WAYHUNTER_GLOBAL_GAP_FIX_END */

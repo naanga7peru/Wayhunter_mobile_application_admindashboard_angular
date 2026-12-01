@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { AdminCoinsApiService } from '../../coins-rewards/data-access/admin-coins-api.service';
+import { AdminRedemptionApiService } from '../../redemptions-settlements/data-access/admin-redemption-api.service';
 import { AdminGamesQueueApiService } from '../../games/data-access/admin-games-queue-api.service';
 import { AdminHunterApiService } from '../../hunter-verification/admin-hunter-api.service';
 import { AdminDashboardKpiApiService } from './admin-dashboard-kpi-api.service';
@@ -9,7 +9,7 @@ import { AdminDashboardKpiApiService } from './admin-dashboard-kpi-api.service';
 describe('ADM-02 live Dashboard counts (no demo fallback)', () => {
   const hunter = { listPending: vi.fn() };
   const games = { listBrowser: vi.fn() };
-  const coins = { operations: vi.fn() };
+  const redemptions = { listPending: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -17,7 +17,7 @@ describe('ADM-02 live Dashboard counts (no demo fallback)', () => {
       providers: [
         { provide: AdminHunterApiService, useValue: hunter },
         { provide: AdminGamesQueueApiService, useValue: games },
-        { provide: AdminCoinsApiService, useValue: coins },
+        { provide: AdminRedemptionApiService, useValue: redemptions },
       ],
     });
   });
@@ -51,10 +51,19 @@ describe('ADM-02 live Dashboard counts (no demo fallback)', () => {
       .rejects.toThrow('Invalid paginated Game queue');
   });
 
-  it('reads pending voucher requests from a real Coins report', async () => {
-    coins.operations.mockReturnValue(of({ pendingVoucherRequests: 7 }));
+  it.each([0, 27])('reads a scoped voucher queue total of %s from SQL', async totalCount => {
+    redemptions.listPending.mockReturnValue(of({ totalCount }));
     const count = await firstValueFrom(TestBed.inject(AdminDashboardKpiApiService).pendingVoucherRequests());
-    expect(count).toBe(7);
-    expect(coins.operations).toHaveBeenCalledExactlyOnceWith(true);
+    expect(count).toBe(totalCount);
+    expect(redemptions.listPending).toHaveBeenCalledExactlyOnceWith(1, true);
+  });
+
+  it('propagates denied voucher requests and rejects malformed totals', async () => {
+    const denied = new Error('Access denied');
+    const api = TestBed.inject(AdminDashboardKpiApiService);
+    redemptions.listPending.mockReturnValue(throwError(() => denied));
+    await expect(firstValueFrom(api.pendingVoucherRequests())).rejects.toBe(denied);
+    redemptions.listPending.mockReturnValue(of({ totalCount: null }));
+    await expect(firstValueFrom(api.pendingVoucherRequests())).rejects.toThrow('Invalid pending redemption count.');
   });
 });

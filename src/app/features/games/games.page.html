@@ -40,7 +40,7 @@
             @if (filtered().length) {
               <p class="results" role="status">{{ filtered().length }} of {{ queue.items.length }} {{ demoPreview ? 'sample submissions shown' : 'submissions match' }}</p>
               <p class="scroll-hint">Scroll the table to see all columns.</p>
-              <div class="table-scroll" role="region" aria-label="Pending game submissions" tabindex="0">
+              <div class="table-scroll record-table" role="region" aria-label="Pending game submissions" tabindex="0">
                 <table aria-label="Pending game creation queue">
                   <thead>
                     <tr>
@@ -66,7 +66,7 @@
                           >{{ item.gameTitle }}</button>
                         </th>
                         <td>{{ item.creatorNameSnapshot }}</td>
-                        <td class="creator-id">{{ item.creatorUserId }}</td>
+                        <td class="creator-id"><code class="record-id" [title]="item.creatorUserId"><span aria-hidden="true">{{ item.creatorUserId.slice(0, 8) }}&#8230;</span><span class="visually-hidden">{{ item.creatorUserId }}</span></code></td>
                         <td><time [attr.datetime]="item.submittedAtUtc">{{ item.submittedAtUtc | date:'dd MMM y, HH:mm:ss':'UTC' }} UTC</time></td>
                         <td><wh-status-badge [label]="pendingStatus" tone="warning" /></td>
                       </tr>

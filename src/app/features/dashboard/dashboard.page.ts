@@ -1,10 +1,9 @@
 import { NgTemplateOutlet, DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, defaultIfEmpty, defer, distinctUntilChanged, map, Observable, of, startWith, Subject, switchMap, take, timeout } from 'rxjs';
-import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
-import { AdminDashboardApiService, AdminDashboardOverview, DASHBOARD_OVERVIEW_PERMISSION } from './data-access/admin-dashboard-api.service';
+import { catchError, defaultIfEmpty, defer, map, Observable, of, startWith, Subject, switchMap, take } from 'rxjs';
+import { AdminDashboardApiService, DASHBOARD_OVERVIEW_PERMISSION } from './data-access/admin-dashboard-api.service';
 import { ApiClientService } from '../../core/http/api-client.service';
 import { adminCatalogMessages, adminCatalogRead, adminRecord, isCount, isDate } from '../../core/http/admin-catalog-read';
 import { AdminDashboardKpiApiService } from './data-access/admin-dashboard-kpi-api.service';
@@ -17,12 +16,6 @@ import { DashboardChart } from './components/dashboard-chart';
 import { UiEmptyState, UiErrorState, UiLoadingState } from '../../shared/ui/states';
 import { DASHBOARD_DEMO_SOURCE, dashboardFixtureCoverage } from './data-access/dashboard-demo';
 import { ActivityStatus, DashboardActivity, DashboardRange, DashboardSnapshot, DashboardState } from './models/dashboard-view';
-
-interface LiveCountState {
-  readonly scope: string;
-  readonly value?: number;
-  readonly loading: boolean;
-}
 
 function decodeDailyCounts(response: unknown, days: number) {
   const points = adminRecord(response)['points'];
@@ -57,78 +50,41 @@ const activityTones: Record<ActivityStatus, StatusTone> = {
 })
 export class DashboardPage {
   protected readonly authenticatedWorkspace = inject(ActivatedRoute, { optional: true })?.parent?.routeConfig?.path === 'admin';
-  private readonly browserAuth = this.authenticatedWorkspace ? inject(AdminBrowserAuthService) : null;
   private readonly dashboardApi = this.authenticatedWorkspace ? inject(AdminDashboardApiService) : null;
   private readonly kpiApi = this.authenticatedWorkspace ? inject(AdminDashboardKpiApiService) : null;
-  private readonly permittedUser = computed(() => {
-    const session = this.browserAuth?.session();
-    return session?.permissions.includes(DASHBOARD_OVERVIEW_PERMISSION) ? session.userId : null;
-  });
-  private readonly overviewState = toSignal(toObservable(this.permittedUser).pipe(
-    distinctUntilChanged(),
-    switchMap(userId => userId && this.dashboardApi
-      ? this.dashboardApi.readOverview().pipe(
-          map(overview => ({ userId, overview })),
-          startWith({ userId, overview: undefined }),
-          catchError(() => of({ userId, overview: null })),
-        )
-      : of(null)),
-  ), { initialValue: null });
-  protected readonly liveOverview = computed(() => {
-    const state = this.overviewState();
-    return state && state.userId === this.permittedUser() ? state.overview : null;
-  });
-  // Each source is separately authorized. A missing grant, 403, 503 or malformed
-  // response is Unavailable, NEVER a fabricated zero or stale prior-Admin value.
+  private readonly overview = this.dashboardApi
+    ? adminCatalogRead(DASHBOARD_OVERVIEW_PERMISSION, () => () => this.dashboardApi!.readOverview())
+    : null;
   private readonly hunterReviews = this.liveCount(
     'hunter.verification.read', () => this.kpiApi!.pendingHunterReviews());
   private readonly gameReviews = this.liveCount(
     'games.creation-queue.read', () => this.kpiApi!.pendingGameCreationReviews());
   private readonly voucherRequests = this.liveCount(
-    'coins.reports.read', () => this.kpiApi!.pendingVoucherRequests());
+    'redemptions.queue.read', () => this.kpiApi!.pendingVoucherRequests());
 
   private liveCount(permission: string, fetch: () => Observable<number>) {
-    const scope = computed(() => {
-      const session = this.browserAuth?.session();
-      return session?.permissions.includes(permission)
-        ? `${session.userId}:${session.expiresAtUtc}` : null;
-    });
-    return toSignal(toObservable(scope).pipe(
-      distinctUntilChanged(),
-      switchMap(current => {
-        if (!current) return of<LiveCountState | null>(null);
-        const loading: LiveCountState = { scope: current, loading: true };
-        return fetch().pipe(
-          map((value): LiveCountState => {
-            if (!Number.isSafeInteger(value) || value < 0) throw new Error('Invalid KPI count.');
-            return { scope: current, value, loading: false };
-          }),
-          startWith(loading),
-          catchError(() => of<LiveCountState>({ scope: current, loading: false })),
-        );
-      }),
-    ), { initialValue: null });
-  }
-
-  private currentCount(state: LiveCountState | null, permission: string) {
-    const session = this.browserAuth?.session();
-    if (!session?.permissions.includes(permission) ||
-        state?.scope !== `${session.userId}:${session.expiresAtUtc}`) {
-      return { value: undefined, loading: false };
-    }
-    return { value: state.value, loading: state.loading };
+    return this.authenticatedWorkspace
+      ? adminCatalogRead(permission, () => () => fetch().pipe(map(value => {
+          if (!isCount(value)) throw new Error('Invalid KPI count.');
+          return value;
+        })))
+      : null;
   }
 
   protected readonly liveMetrics = computed(() => {
-    const overview: AdminDashboardOverview | null | undefined = this.liveOverview();
+    const overview = this.overview?.();
+    const hunter = this.hunterReviews?.();
+    const games = this.gameReviews?.();
+    const vouchers = this.voucherRequests?.();
     return [
-      { label: 'Active verified accounts', value: overview?.activeVerifiedAccounts, loading: overview === undefined },
-      { label: 'Trip plans today (UTC)', value: overview?.activeTrips, loading: overview === undefined },
-      { label: 'Pending Hunter reviews', ...this.currentCount(this.hunterReviews(), 'hunter.verification.read') },
-      { label: 'Pending game creation reviews', ...this.currentCount(this.gameReviews(), 'games.creation-queue.read') },
-      { label: 'Pending voucher requests', ...this.currentCount(this.voucherRequests(), 'coins.reports.read') },
+      { label: 'Active verified accounts', value: overview?.kind === 'ready' ? overview.data.activeVerifiedAccounts : undefined, state: overview?.kind },
+      { label: 'Trip plans today (UTC)', value: overview?.kind === 'ready' ? overview.data.activeTrips : undefined, state: overview?.kind },
+      { label: 'Pending Hunter reviews', value: hunter?.kind === 'ready' ? hunter.data : undefined, state: hunter?.kind },
+      { label: 'Pending game creation reviews', value: games?.kind === 'ready' ? games.data : undefined, state: games?.kind },
+      { label: 'Pending voucher requests in your scope', value: vouchers?.kind === 'ready' ? vouchers.data : undefined, state: vouchers?.kind },
     ];
   });
+  protected readonly kpiMessages = { ...adminCatalogMessages, ready: '', unavailable: 'Unavailable' };
   private readonly api = inject(ApiClientService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly range = signal<DashboardRange>('7');
@@ -151,7 +107,7 @@ export class DashboardPage {
         this.plannedRevision();
         const [window, days] = this.plannedWindow().split('-');
         return () => this.api.getBrowserAdminRead<unknown>(
-          `/api/admin/dashboard/planned-trips?days=${days}&window=${window}`, 'trips.directory.read',
+          `/api/admin/dashboard/acceptance-analytics/planned-trips?days=${days}&window=${window}`, 'trips.directory.read',
         ).pipe(map(response => decodeDailyCounts(response, Number(days))));
       })
     : null;
@@ -165,17 +121,24 @@ export class DashboardPage {
   protected retryPlannedTrips(): void {
     this.plannedRevision.update(revision => revision + 1);
   }
+  private readonly registrationRevision = signal(0);
   protected readonly registrations = this.authenticatedWorkspace
     ? adminCatalogRead('users.directory.read', () => {
+        this.registrationRevision();
         const range = this.range();
         return () => this.api.getBrowserAdminRead<unknown>(
-          `/api/admin/dashboard/registrations?days=${range}`, 'users.directory.read',
+          `/api/admin/dashboard/acceptance-analytics/registrations?days=${range}`, 'users.directory.read',
         ).pipe(map(response => decodeDailyCounts(response, Number(range))));
       })
     : null;
+  protected retryRegistrations(): void {
+    this.registrationRevision.update(revision => revision + 1);
+  }
+  private readonly auditRevision = signal(0);
   protected readonly ownAudit = this.authenticatedWorkspace
-    ? adminCatalogRead('settings.audit.own.read', () => () =>
-        this.api.getBrowserAdminRead<unknown>('/api/admin/settings/audit/own', 'settings.audit.own.read')
+    ? adminCatalogRead('settings.audit.own.read', () => {
+        this.auditRevision();
+        return () => this.api.getBrowserAdminRead<unknown>('/api/admin/settings/audit/own', 'settings.audit.own.read')
           .pipe(map(response => {
             if (!Array.isArray(response) || response.length > 50) throw new TypeError('Invalid own audit.');
             return response.map(item => {
@@ -185,8 +148,12 @@ export class DashboardPage {
               }
               return { action, occurredAtUtc, module: 'Voucher inventory' };
             });
-          })))
+          }));
+      })
     : null;
+  protected retryOwnAudit(): void {
+    this.auditRevision.update(revision => revision + 1);
+  }
   protected readonly hasRegistrations = computed(() => {
     const state = this.registrations?.();
     return state?.kind === 'ready' && state.data.some(point => point.value > 0);
@@ -216,8 +183,6 @@ export class DashboardPage {
   protected readonly districtScale = computed(() =>
     Math.max(1, ...this.districtActivity().map(row => row.trips)),
   );
-  protected readonly backendStatus = signal('Not checked');
-  protected readonly checkingBackend = computed(() => this.backendStatus() === 'Checking backend');
 
   protected readonly ranges: readonly FilterOption[] = [
     { value: '7', label: 'Last 7 days' },
@@ -282,16 +247,4 @@ export class DashboardPage {
     this.loads.next(this.range());
   }
 
-  protected checkBackend(): void {
-    if (this.checkingBackend()) return;
-    this.backendStatus.set('Checking backend');
-    this.api.getHealth(this.authenticatedWorkspace).pipe(
-      timeout({ first: 5000 }),
-      map(health => health?.service === 'Wayhunter.Api' && health.status === 'ok'
-        ? 'Backend connected' : 'Backend unavailable'),
-      defaultIfEmpty('Backend unavailable'),
-      catchError(() => of('Backend unavailable')),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(status => this.backendStatus.set(status));
-  }
 }

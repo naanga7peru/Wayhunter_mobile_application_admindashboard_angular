@@ -50,7 +50,9 @@ describe('Game creation queue', () => {
     await render();
     const cells = page.querySelectorAll('tbody tr:first-child td');
     expect(cells[0].textContent).toBe('Asha Example');
-    expect(cells[1].textContent).toBe('demo-creator-101');
+    expect(cells[1].querySelector('[aria-hidden="true"]')?.textContent).toBe('demo-cre…');
+    expect(cells[1].querySelector('code')?.title).toBe('demo-creator-101');
+    expect(cells[1].querySelector('.visually-hidden')?.textContent).toBe('demo-creator-101');
   });
 
   it('converts an offset timestamp to UTC and preserves the machine-readable datetime', async () => {

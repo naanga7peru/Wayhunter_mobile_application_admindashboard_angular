@@ -28,7 +28,15 @@ it('only reads the selected safety target and clears protected data on revocatio
   });
   await fixture.whenStable();
   const page = fixture.nativeElement as HTMLElement;
-  page.querySelector<HTMLButtonElement>('button[type="button"]')!.click();
+  const region = page.querySelector<HTMLElement>('[aria-label="Authorized group trip safety sessions"]')!;
+  expect(region.tabIndex).toBe(0);
+  expect(region.querySelector('ul')).toBeNull();
+  expect(region.querySelectorAll('tbody tr')).toHaveLength(1);
+  const open = region.querySelector<HTMLButtonElement>('button')!;
+  expect(open.textContent?.trim()).toBe('View details');
+  expect(open.getAttribute('aria-label')).toContain(sessionId);
+  expect(open.getAttribute('aria-label')).toContain(tripPlanId);
+  open.click();
   http.expectOne(`/api/admin/safety/trips/${tripPlanId}/sessions/${sessionId}`).flush({
     target: { tripPlanId, sessionId }, tripStatus: 0, sessionStatus: 1,
     startedAtUtc: '2027-01-01T08:00:00Z', activeParticipantCount: 0,

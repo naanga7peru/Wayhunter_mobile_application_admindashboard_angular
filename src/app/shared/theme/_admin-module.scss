@@ -1,24 +1,34 @@
 @mixin apply {
   .admin-shell .page-content {
     color: var(--ink);
-    overflow-wrap: anywhere;
+    line-height: 1.55;
+    overflow-wrap: break-word;
+
+    :where(h2, h3) { line-height: 1.25; text-wrap: pretty; }
+    :where(code, dd, td, th, [role='status'], [role='alert']) { overflow-wrap: anywhere; }
+    :where(button, a, label) { text-wrap: pretty; }
+
+    :is(.filters, .toolbar) {
+      gap: var(--space-2);
+      align-items: end;
+    }
 
     :is(.hero, .intro) {
-      padding: clamp(1rem, 2.6vw, 1.75rem);
+      padding: var(--space-2) var(--space-3);
       border: 1px solid var(--line);
-      border-block-start: 2px solid var(--gold);
+      border-block-start: 2px solid var(--edge-gold);
       border-radius: var(--radius-panel);
-      background: linear-gradient(110deg, var(--glass), var(--wash));
+      background: var(--surface-secondary);
       box-shadow: var(--panel-shadow);
     }
 
     :is(.hero, .intro) h2 {
       color: var(--navy);
       font-family: var(--heading-font);
-      font-size: clamp(1.5rem, 3vw, 2.25rem);
-      font-weight: 400;
-      letter-spacing: -.035em;
-      line-height: 1.15;
+      font-size: var(--text-section);
+      font-weight: 650;
+      letter-spacing: -.01em;
+      line-height: 1.3;
     }
 
     :is(.hero, .intro) p,
@@ -76,8 +86,8 @@
 
     table { color: var(--ink); }
 
-    :is(thead, th) {
-      background: var(--workspace-bg);
+    thead, thead th {
+      background: var(--surface-secondary);
       color: var(--navy);
     }
 
@@ -91,7 +101,7 @@
       min-height: 44px;
       border: 1px solid var(--control-border);
       border-radius: var(--radius-control);
-      background: var(--glass);
+      background: var(--surface-secondary);
       color: var(--ink);
       font: inherit;
     }
@@ -145,6 +155,7 @@
     }
 
     @media (max-width: 46rem) {
+      :is(.hero, .intro) { padding: var(--space-2); }
       :is(.filters, .toolbar, .intake, .decision-actions, .editor-actions) { min-width: 0; }
       :is(.table-scroll, wh-data-table .scroll, .district-table-scroll) { overscroll-behavior-inline: contain; }
     }

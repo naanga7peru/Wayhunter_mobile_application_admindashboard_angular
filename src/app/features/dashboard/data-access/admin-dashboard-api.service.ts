@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, timeout } from 'rxjs';
+import { catchError, map, throwError, timeout } from 'rxjs';
+import { normalizeApiError } from '../../../core/http/api-error';
 
 export const DASHBOARD_OVERVIEW_PERMISSION = 'dashboard.overview.read';
 
@@ -23,6 +24,7 @@ export class AdminDashboardApiService {
         }
         return result;
       }),
+      catchError(error => throwError(() => normalizeApiError(error))),
     );
   }
 }
