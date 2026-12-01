@@ -1,14 +1,41 @@
 ﻿import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { signal } from '@angular/core';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { routes } from '../../app.routes';
+import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
+import { AdvertisementsPage } from './advertisements.page';
+import { AdminAdvertisementsApiService } from './data-access/admin-advertisements-api.service';
 import { AdvertisementsDemoSource } from './data-access/advertisements-demo';
 import { AdvertisementsSnapshot, clickThroughRate } from './models/advertisements-view';
 
 describe('ADM-05 Advertisements Management', () => {
+  it('previews a local file on the signed-in page without submitting it', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+        { provide: AdminBrowserAuthService, useValue: { session: signal({
+          userId: 'admin', expiresAtUtc: '2099-01-01T00:00:00Z', permissions: ['advertisements.read'],
+        }) } },
+        { provide: AdminAdvertisementsApiService, useValue: { list: () => of([]) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdvertisementsPage);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    const picker = page.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(picker, 'files', { value: [new File(['preview'], 'banner.png', { type: 'image/png' })] });
+    picker.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(page.textContent).toContain('banner.png');
+    expect(page.textContent).toContain('Uploading a file requires a browser upload permission');
+    expect(page.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+  });
+
   async function openPage(source?: Pick<AdvertisementsDemoSource, 'load'>) {
     TestBed.configureTestingModule({
       providers: [

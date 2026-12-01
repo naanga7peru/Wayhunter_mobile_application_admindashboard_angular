@@ -5,8 +5,10 @@ import { vi } from 'vitest';
 import { AdminBrowserAuthService, AdminBrowserSession } from '../../../core/auth/admin-browser-auth.service';
 import { ApiClientService } from '../../../core/http/api-client.service';
 import { AdminAdvertisementsApiService } from '../../advertisements/data-access/admin-advertisements-api.service';
+import { AdminCampaignApi } from '../../campaigns/admin-campaign-api';
 import { AdminGamesQueueApiService } from '../../games/data-access/admin-games-queue-api.service';
 import { AdminSafetyApiService } from '../../group-trips/data-access/admin-safety-api.service';
+import { AdminHazardCatalogApi } from '../../hazards/data-access/admin-hazard-catalog-api';
 import { AdminHunterApiService } from '../../hunter-verification/admin-hunter-api.service';
 import { AdminMerchantInventoryApi } from '../../merchants-voucher-inventory/data-access/admin-merchant-inventory-api';
 import { AdminNotificationsApiService } from '../../notifications/data-access/admin-notifications-api.service';
@@ -32,7 +34,19 @@ describe('ADM-15 live module data snapshots', () => {
     const safety = { listSessions: vi.fn(() => of({ items: [], hasNext: false })) };
     const games = { listBrowser: vi.fn(() => of({ items: [], hasNext: false })) };
     const redemptions = { listPending: vi.fn(() => of({ totalCount: 0, items: [], page: 1, pageSize: 20 })) };
-    const stock = { stockPermission: 'vouchers.stock.read', stock: vi.fn(() => of({ items: [{}], totalCount: 1, page: 1, pageSize: 20 })) };
+    const stock = {
+      stockPermission: 'vouchers.stock.read',
+      stock: vi.fn(() => of({ items: [{}], totalCount: 1, page: 1, pageSize: 20 })),
+      merchantPermission: 'merchants.read',
+      merchants: vi.fn(() => of({ items: [{}], totalCount: 1, page: 1, pageSize: 20 })),
+    };
+    const hazards = { permission: 'hazards.read', list: vi.fn(() => of({ items: [{}] })) };
+    const campaigns = {
+      permission: 'campaigns.read',
+      sponsorPermission: 'sponsors.read',
+      list: vi.fn(() => of({ items: [{}] })),
+      sponsors: vi.fn(() => of([{}])),
+    };
     const notifications = { listHistory: vi.fn(() => of([])) };
     TestBed.configureTestingModule({ providers: [
       { provide: AdminBrowserAuthService, useValue: { session } },
@@ -41,6 +55,8 @@ describe('ADM-15 live module data snapshots', () => {
       { provide: AdminHunterApiService, useValue: hunter },
       { provide: AdminAdvertisementsApiService, useValue: advertisements },
       { provide: AdminPublishedPlacesApiService, useValue: places },
+      { provide: AdminHazardCatalogApi, useValue: hazards },
+      { provide: AdminCampaignApi, useValue: campaigns },
       { provide: AdminSafetyApiService, useValue: safety },
       { provide: AdminGamesQueueApiService, useValue: games },
       { provide: AdminRedemptionApiService, useValue: redemptions },
@@ -49,16 +65,18 @@ describe('ADM-15 live module data snapshots', () => {
     ] });
     const fixture = TestBed.createComponent(AdminRealDataOverview);
     const page = fixture.nativeElement as HTMLElement;
-    const userMetric = () => Array.from(page.querySelectorAll('.metric')).find(row =>
-      row.querySelector('dt')?.textContent?.includes('ADM-03'))?.querySelector('dd')?.textContent?.trim();
+    const metricRows = () => Array.from(page.querySelectorAll('.wh-live-table tbody tr'));
+    const metricValue = (label: string) => metricRows().find(row =>
+      row.querySelector('th[scope="row"]')?.textContent?.includes(label),
+    )?.querySelector('td[data-kind]')?.textContent?.trim();
     async function settle() { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); }
-    return { fixture, page, userMetric, settle, session, users, api, hunter, advertisements, places, safety, games, redemptions, notifications, stock };
+    return { fixture, page, metricRows, metricValue, settle, session, users, api, hunter, advertisements, places, safety, games, redemptions, notifications, stock, hazards, campaigns };
   }
 
   it('makes no protected requests for a signed-out session and does not show synthetic metrics', async () => {
     const h = setup();
     await h.settle();
-    expect(h.page.querySelectorAll('.metric')).toHaveLength(10);
+    expect(h.metricRows()).toHaveLength(14);
     expect(h.page.textContent).toContain('Access denied');
     expect(h.page.textContent).not.toContain('Demo data');
     expect(h.users.list).not.toHaveBeenCalled();
@@ -70,26 +88,34 @@ describe('ADM-15 live module data snapshots', () => {
     const h = setup(['users.directory.read'], { items: [{ userId: userA }, { userId: userA }], hasNext: false });
     await h.settle();
     expect(h.users.list).toHaveBeenCalledExactlyOnceWith({ page: 1, userId: '', status: '' });
-    expect(h.userMetric()).toBe('2');
+    expect(h.metricValue('ADM-03 | Users')).toBe('2');
     expect(h.api.getBrowserAdminRead).not.toHaveBeenCalled();
     expect(h.hunter.listPending).not.toHaveBeenCalled();
     h.session.set(null);
     await h.settle();
-    expect(h.userMetric()).toBe('Access denied');
+    expect(h.metricValue('ADM-03 | Users')).toBe('Access denied');
   });
 
   it('uses the scoped stock adapter and displays the returned page count', async () => {
     const h = setup(['vouchers.stock.read']);
     await h.settle();
-    const metric = Array.from(h.page.querySelectorAll('.metric')).find(row =>
-      row.querySelector('dt')?.textContent?.includes('ADM-12'));
     expect(h.stock.stock).toHaveBeenCalledExactlyOnceWith(1, '');
-    expect(metric?.querySelector('dd')?.textContent?.trim()).toBe('1');
+    expect(h.metricValue('ADM-12 | Voucher offers')).toBe('1');
+  });
+
+  it('reads hazards, merchants and campaigns using separate grants', async () => {
+    const h = setup(['hazards.read', 'merchants.read', 'campaigns.read']);
+    await h.settle();
+    expect(h.hazards.list).toHaveBeenCalledExactlyOnceWith(1, '');
+    expect(h.stock.merchants).toHaveBeenCalledExactlyOnceWith(1);
+    expect(h.campaigns.list).toHaveBeenCalledExactlyOnceWith(1);
+    expect(h.campaigns.sponsors).not.toHaveBeenCalled();
+    expect(h.stock.stock).not.toHaveBeenCalled();
   });
 
   it('never converts a malformed Backend page to a fake zero', async () => {
     const h = setup(['users.directory.read'], { items: null, hasNext: false });
     await h.settle();
-    expect(h.userMetric()).toBe('Read failed');
+    expect(h.metricValue('ADM-03 | Users')).toBe('Read failed');
   });
 });

@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, isDevMode,
   OnDestroy, OnInit, signal, viewChild,
@@ -48,7 +48,7 @@ function filterOptions(label: string, values: readonly string[]): readonly Filte
   selector: 'wayhunter-advertisements-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe, UiButton, UiCard, UiDataTable, UiEmptyState, UiErrorState, UiFilterSelect,
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, UiButton, UiCard, UiDataTable, UiEmptyState, UiErrorState, UiFilterSelect,
     UiLoadingState, UiSearchInput, UiStatusBadge, AdvertisementEditor],
   templateUrl: './advertisements.page.html',
   styleUrl: './advertisements.page.scss',

@@ -17,7 +17,7 @@
     </ul>
   </section>
 
-  <div class="review-grid">
+  <div class="review-grid" [class.record-stack]="live">
     <section class="directory" aria-labelledby="users-directory-title">
       <wh-card class="panel">
         <h3 id="users-directory-title">User directory</h3>
@@ -54,7 +54,7 @@
           }
         </form>
 
-        <div class="table-scroll" role="region" aria-label="User directory table" tabindex="0">
+        <div class="table-scroll record-table" role="region" aria-label="User directory table" tabindex="0">
           <table aria-labelledby="users-directory-title" aria-describedby="user-search-status">
             <thead>
               <tr>
@@ -70,9 +70,9 @@
                 @if (response.kind === 'ready') {
                   @for (row of response.data.items; track row.userId) {
                     <tr>
-                      <td>{{ row.userId }}</td><td>{{ row.displayName }}</td>
-                      <td>{{ statusLabels[row.status] }}</td><td>{{ row.createdAtUtc | date:'mediumDate':'UTC' }}</td>
-                      <td><button type="button" (click)="selectedId.set(row.userId)">View details</button></td>
+                      <td class="wh-user-ref"><code class="record-id" [title]="row.userId"><span aria-hidden="true">{{ row.userId.slice(0, 8) }}&#8230;</span><span class="visually-hidden">{{ row.userId }}</span></code></td><td>{{ row.displayName }}</td>
+                      <td><span class="record-status">{{ statusLabels[row.status] }}</span></td><td>{{ row.createdAtUtc | date:'mediumDate':'UTC' }}</td>
+                      <td><button type="button" class="record-action" [attr.aria-label]="'View details for user ' + row.userId" (click)="selectedId.set(row.userId)">View details</button></td>
                     </tr>
                   }
                 }
@@ -95,6 +95,22 @@
     <section class="details" aria-labelledby="user-details-title">
       <wh-card class="panel">
         <h3 id="user-details-title">User details</h3>
+        @if (live) {
+          @if (selected(); as account) {
+            <dl class="detail account-record">
+              <dt>User ID</dt><dd><code>{{ account.userId }}</code></dd>
+              <dt>Display name</dt><dd>{{ account.displayName }}</dd>
+              <dt>Status</dt><dd><span class="record-status">{{ statusLabels[account.status] }}</span></dd>
+              <dt>Registered (UTC)</dt><dd>{{ account.createdAtUtc | date:'mediumDate':'UTC' }}</dd>
+              @if (account.isVerified !== undefined) {
+                <dt>Verification</dt><dd>{{ account.isVerified ? 'Verified' : 'Unverified' }}</dd>
+              }
+            </dl>
+          } @else {
+            <p class="muted">Select an authorized account to view its directory details.</p>
+          }
+          <p class="muted">Account moderation requires separate authorized access.</p>
+        } @else {
         <div class="detail">
           <h4>Account overview</h4>
           @if (selected(); as account) {
@@ -137,6 +153,7 @@
             <button type="button" disabled>Reactivate account</button>
           </div>
         </div>
+        }
       </wh-card>
     </section>
   </div>

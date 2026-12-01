@@ -154,3 +154,139 @@ th {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* WAYHUNTER_TRIPS_PROFESSIONAL_TABLE_V1 */
+/* Layout-only changes: preserve all server filtering and scoped-read safeguards. */
+:host .review-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+:host .review-grid > .panel { min-width: 0; }
+:host .review-grid > .panel > form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  align-items: end;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .9rem;
+  background: var(--surface);
+}
+:host .review-grid > .panel > form > label { flex-basis: 100%; margin: 0; }
+:host .review-grid > .panel > form > input {
+  flex: 1 1 15rem;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+}
+:host .review-grid > .panel > form > button {
+  min-height: 44px;
+  white-space: nowrap;
+  padding-inline: .85rem;
+  font-size: .875rem;
+}
+:host .trip-directory-scroll {
+  max-width: 100%;
+  max-height: 36rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: .9rem;
+  background: #fff;
+  overscroll-behavior: contain;
+}
+:host .trip-directory-scroll:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+:host .trip-directory-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+  font-size: .875rem;
+  background: #fff;
+}
+:host .trip-directory-table th,
+:host .trip-directory-table td {
+  padding: .8rem 1rem;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid #e6e9ef;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+:host .trip-directory-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: #102b50;
+  background: #f7f9fc;
+  font-weight: 700;
+  white-space: nowrap;
+}
+:host .trip-directory-table td { color: #33465e; white-space: nowrap; }
+:host .trip-directory-table tr:hover td { background: #f4f8ff; }
+:host .trip-directory-table tr.trip-row-selected td { background: #f3f7fc; }
+:host .trip-ref {
+  display: inline-block;
+  padding: .3rem .5rem;
+  border-radius: .35rem;
+  background: #f4f6f9;
+  color: #102b50;
+  font-size: .83rem;
+  font-weight: 600;
+}
+:host .trip-status {
+  display: inline-block;
+  border: 1px solid #ead6a3;
+  border-radius: 999px;
+  padding: .28rem .65rem;
+  color: #79500f;
+  background: #fff8eb;
+  font-size: .78rem;
+  font-weight: 700;
+}
+:host .trip-directory-table .trip-view {
+  min-height: 38px;
+  min-width: 0;
+  padding: .45rem .8rem;
+  border-radius: .55rem;
+  background: #102b50;
+  color: #fff;
+  white-space: nowrap;
+  font-size: .82rem;
+  font-weight: 600;
+}
+:host .trip-directory-table .trip-view:hover:not(:disabled) { background: #0d3269; }
+:host .trip-directory-table .trip-empty { padding: 1.5rem 1rem; white-space: normal; }
+:host .trip-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+:host nav[aria-label='Trip directory pages'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .7rem;
+  margin-top: .5rem;
+}
+:host nav[aria-label='Trip directory pages'] button {
+  min-height: 40px;
+  padding-inline: .9rem;
+  border-radius: .55rem;
+}
+:host .review-grid > .panel .detail { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  :host .review-grid > .panel > form { align-items: stretch; }
+  :host .review-grid > .panel > form > input { flex-basis: 100%; }
+  :host .trip-directory-scroll { max-height: 29rem; }
+}

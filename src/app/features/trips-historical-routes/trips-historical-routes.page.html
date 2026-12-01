@@ -16,11 +16,11 @@
     </ul>
   </section>
 
-  <div class="review-grid">
+  <div class="review-grid" [class.record-stack]="live">
     <section class="card panel" aria-labelledby="trips-activity-title">
       <h3 id="trips-activity-title">Trip activity</h3>
       @if (live) {
-        <form (submit)="$event.preventDefault(); findTrip(reference.value)" aria-labelledby="trips-activity-title">
+        <form class="record-toolbar" (submit)="$event.preventDefault(); findTrip(reference.value)" aria-labelledby="trips-activity-title">
           <label for="admin-trip-reference">Exact trip reference</label>
           <input #reference id="admin-trip-reference" type="search" maxlength="36" autocomplete="off">
           <button type="submit">Search</button>
@@ -35,16 +35,39 @@
           @case ('error') { <p role="status">{{ activityMessages.error }}</p> }
           @case ('unavailable') { <p role="status">{{ activityMessages.unavailable }}</p> }
           @case ('ready') {
-            <ul>
-              @for (trip of state.data.items; track trip.tripId) {
-                <li>
-                  <button type="button" (click)="findTrip(trip.tripId); reference.value = trip.tripId">
-                    View trip {{ trip.tripId }}
-                  </button>
-                  <span>{{ draftStatuses[trip.draftStatus] }}</span>
-                </li>
-              } @empty { <li>No authorized trips were found on this page.</li> }
-            </ul>
+            <div class="trip-directory-scroll record-table" role="region" aria-label="Authorized trip directory" tabindex="0">
+  <table class="trip-directory-table" aria-label="Authorized trip records">
+    <thead>
+      <tr>
+        <th scope="col">Trip reference</th>
+        <th scope="col">Status</th>
+        <th scope="col">Start date</th>
+        <th scope="col">End date</th>
+        <th scope="col">Planned stops</th>
+        <th scope="col">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (trip of state.data.items; track trip.tripId) {
+        <tr [class.trip-row-selected]="selected() === trip.tripId">
+          <td><code class="record-id" [title]="trip.tripId"><span aria-hidden="true">{{ trip.tripId.slice(0, 8) }}&#8230;</span><span class="visually-hidden">{{ trip.tripId }}</span></code></td>
+          <td><span class="trip-status">{{ draftStatuses[trip.draftStatus] }}</span></td>
+          <td>{{ trip.startDate || '?' }}</td>
+          <td>{{ trip.endDate || '?' }}</td>
+          <td>{{ trip.plannedStopCount ?? '?' }}</td>
+          <td>
+            <button type="button" class="trip-view record-action" [attr.aria-label]="'View details for trip ' + trip.tripId"
+              (click)="findTrip(trip.tripId); reference.value = trip.tripId">
+              View details
+            </button>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6" class="trip-empty">No authorized trips were found on this page.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
             @if (page() > 1 || state.data.hasNext) {
               <nav aria-label="Trip directory pages">
                 <button type="button" (click)="goTo(page() - 1)" [disabled]="page() === 1">Previous</button>
@@ -106,6 +129,7 @@
       } @else if (selected() && details.kind === 'unavailable') {
         <p role="status">The trip was not found in the authorized directory or the service is unavailable.</p>
       }
+      @if (!live) {
       <div class="detail">
         <h4>Trip overview</h4>
         <p>Trip references and details require access to the Admin trip catalog.</p>
@@ -130,6 +154,9 @@
         <h4>Trip activity history</h4>
         <p>Activity history is unavailable until an authorized Admin trip history service is connected.</p>
       </div>
+      } @else if (!selected()) {
+        <p class="muted">Select a trip to view its authorized details.</p>
+      }
     </section>
   </div>
 </section>

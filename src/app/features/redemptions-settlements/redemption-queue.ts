@@ -42,7 +42,7 @@ type QueueState =
           @if (result.items.length) {
             <wh-search-input label="Search this page by request, user or offer ID" [(value)]="query" />
             @if (filtered().length) {
-              <wh-data-table caption="Pending redemption requests" [rows]="filtered()"
+              <wh-data-table bounded caption="Pending redemption requests" [rows]="filtered()"
                              [columns]="columns" [rowKey]="rowKey" />
               @if (canWrite()) {
                 <form (submit)="$event.preventDefault(); decide($event, request.value, reason.value)">
@@ -206,9 +206,9 @@ export class RedemptionQueue implements OnInit {
   });
   protected readonly rowKey = (row: RedemptionQueueItem) => row.requestId;
   protected readonly columns: readonly TableColumn<RedemptionQueueItem>[] = [
-    { id: 'request', heading: 'Request ID', cell: row => row.requestId },
-    { id: 'user', heading: 'User ID', cell: row => row.ownerUserId ?? 'Restricted' },
-    { id: 'offer', heading: 'Offer ID', cell: row => row.offerId },
+    { id: 'request', heading: 'Request ID', cell: row => row.requestId, reference: true },
+    { id: 'user', heading: 'User ID', cell: row => row.ownerUserId ?? 'Restricted', reference: true },
+    { id: 'offer', heading: 'Offer ID', cell: row => row.offerId, reference: true },
     { id: 'coins', heading: 'Coins requested', cell: row => String(row.costCoins) },
     { id: 'stock', heading: 'Available stock', cell: row => String(row.availableStock) },
     { id: 'date', heading: 'Requested (UTC)', cell: row => formatDate(row.requestedAtUtc, 'medium', this.locale, 'UTC') },

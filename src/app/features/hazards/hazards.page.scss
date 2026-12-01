@@ -171,3 +171,113 @@ dl {
 
 dt { font-weight: 600; }
 dd { margin: .25rem 0 .75rem; }
+
+/* WAYHUNTER_HAZARDS_COMPACT_LAYOUT_START */
+/* Layout-only: make the report directory useful without changing data or permissions. */
+:host .workspace {
+  gap: 14px;
+  font-size: 15px;
+}
+:host .hero {
+  padding: 18px 22px;
+}
+:host .hero h2 { line-height: 1.25; }
+:host .hero p { margin-top: 4px; }
+
+:host .review-grid {
+  grid-template-columns: minmax(0, 1.6fr) minmax(310px, 0.95fr);
+  align-items: start;
+  gap: 14px;
+}
+:host .review-grid > .panel {
+  min-width: 0;
+  padding: 18px 20px;
+  gap: 12px;
+  align-content: start;
+}
+:host .panel > h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+}
+:host .panel label {
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+:host .panel input,
+:host .panel select { min-height: 44px; }
+:host .panel button:not(:disabled) { min-height: 40px; }
+
+/* Keep one visible page at a time, but use much more available screen space. */
+:host .review-grid .panel .table-scroll {
+  min-width: 0;
+  max-height: min(70dvh, 760px);
+  overflow: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+:host .table-scroll table {
+  width: 100%;
+  min-width: 550px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+:host .table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 10px;
+  background: #f5f7fa;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-align: left;
+}
+:host .table-scroll tbody :is(th, td) {
+  padding: 12px 10px;
+  border-bottom: 1px solid #e7ebf0;
+  vertical-align: middle;
+  font-size: 14px;
+  line-height: 1.45;
+}
+:host .table-scroll tr > :nth-child(1) { width: 23%; }
+:host .table-scroll tr > :nth-child(2) { width: 17%; }
+:host .table-scroll tr > :nth-child(3) { width: 37%; }
+:host .table-scroll tr > :nth-child(4) { width: 23%; }
+:host .table-scroll tbody th[scope='row'] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+:host .table-scroll td:last-child button {
+  width: auto;
+  min-width: 100px;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+:host .table-scroll tbody tr:nth-child(even) { background: #fbfcfe; }
+:host .table-scroll tbody tr:hover { background: #f1f6fd; }
+
+:host nav.actions {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+:host .detail { padding-top: 12px; }
+:host .detail p { max-width: 60ch; }
+:host .detail .actions { gap: 8px; }
+
+@media (max-width: 64rem) {
+  :host .review-grid { grid-template-columns: minmax(0, 1fr); }
+  :host .review-grid > .panel { padding: 16px; }
+  :host .review-grid .panel .table-scroll { max-height: min(58dvh, 580px); }
+}
+@media (max-width: 40rem) {
+  :host .hero { padding: 16px; }
+  :host .review-grid > .panel { padding: 14px; }
+  :host .table-scroll table { min-width: 550px; }
+}
+/* WAYHUNTER_HAZARDS_COMPACT_LAYOUT_END */

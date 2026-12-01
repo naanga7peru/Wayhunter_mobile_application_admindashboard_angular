@@ -1,4 +1,4 @@
-﻿@use './app/shared/theme/tokens';
+@use './app/shared/theme/tokens';
 @use './app/shared/theme/admin-module' as admin-module;
 
 @include admin-module.apply;
@@ -72,3 +72,653 @@ button:disabled { cursor: not-allowed; }
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* WAYHUNTER_ADMIN_PROFESSIONAL_UI_START */
+/* Global authenticated-workspace polish. Do not apply to the login page. */
+.admin-shell {
+  --workspace-bg: #ffffff;
+  --glass: #ffffff;
+  --surface: #ffffff;
+  --pearl-white: #ffffff;
+  --warm-ivory: #fffcf7;
+  --wash: #fffaf2;
+  --neutral-bg: #f5f7fa;
+  --ink: #102b50;
+  --muted: #617086;
+  --line: #e2e6ec;
+  --control-border: #c5cdd8;
+  --panel-shadow: 0 8px 26px rgb(16 43 80 / 6%);
+  --radius-panel: 14px;
+  --radius-control: 10px;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+.admin-shell .main-area { background: #ffffff; }
+.admin-shell .page-content {
+  max-width: 1600px;
+  padding: clamp(18px, 2.5vw, 34px);
+  font-size: 14px;
+  line-height: 1.5;
+  color: #102b50;
+}
+.admin-shell .page-content :is(.workspace, .dashboard, .review-grid, .content-grid, .table-scroll, .directory, .details) {
+  min-width: 0;
+}
+.admin-shell .page-content .page-title {
+  margin-bottom: 20px;
+  font: 700 clamp(24px, 2.4vw, 35px) / 1.2 Inter, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.035em;
+  color: #102b50;
+}
+.admin-shell .page-content :is(.hero, .intro) {
+  background: linear-gradient(105deg, #ffffff 5%, #fffaf1 100%);
+  border: 1px solid #e6e8ed;
+  border-top: 2px solid #d8ad57;
+  border-radius: 14px;
+  box-shadow: 0 6px 22px rgb(16 43 80 / 4%);
+  padding: clamp(20px, 2.6vw, 30px);
+}
+.admin-shell .page-content :is(.hero, .intro) h2,
+.admin-shell .page-content .dashboard .intro-title {
+  margin: 0;
+  font: 700 clamp(23px, 2.3vw, 32px) / 1.22 Inter, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.035em;
+  color: #102b50;
+}
+.admin-shell .page-content :is(h3, h4, .section-title) {
+  letter-spacing: -.015em;
+  line-height: 1.3;
+}
+.admin-shell .page-content h3 { font-size: 16px; font-weight: 700; }
+.admin-shell .page-content h4 { font-size: 14px; font-weight: 700; }
+.admin-shell .page-content :is(p, li) { line-height: 1.55; }
+.admin-shell .page-content :is(wh-card, .card, .panel, .details, .decision, .voucher-summary) {
+  border-color: #e2e6ec;
+  border-radius: 14px;
+  box-shadow: 0 8px 26px rgb(16 43 80 / 5%);
+}
+.admin-shell .page-content :is(.card, .panel, .details, .decision, .voucher-summary) {
+  background-color: #ffffff;
+}
+.admin-shell .page-content wh-card > h2 {
+  margin-bottom: 15px;
+  font: 700 17px / 1.3 Inter, "Segoe UI", system-ui, sans-serif;
+}
+.admin-shell .page-content :is(.directory-state, .catalog-state, .queue-state, .report-state, .state-message, .availability-message) {
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: #f7f9fc;
+  border-radius: 10px;
+}
+.admin-shell .page-content :is(button, input, select, textarea) {
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 13px;
+}
+.admin-shell .page-content button:not(:disabled) {
+  border-radius: 10px;
+  font-weight: 650;
+  min-height: 42px;
+}
+.admin-shell .page-content :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  border: 1px solid #c5cdd8;
+  background: #ffffff;
+  color: #102b50;
+  min-height: 44px;
+  border-radius: 10px;
+}
+.admin-shell .page-content :is(input, select, button, a):focus-visible {
+  outline: 3px solid #d8ad57;
+  outline-offset: 2px;
+}
+.admin-shell .page-content :is(.filters, .toolbar, .filter-bar, .actions) { gap: 12px; }
+
+/* Readable, horizontally scrollable tables across the modules. */
+.admin-shell .page-content :is(.table-scroll, .scroll, .district-table-scroll) {
+  max-width: 100%;
+  overflow-x: auto;
+  border-color: #e2e6ec;
+  border-radius: 12px;
+}
+.admin-shell .page-content table {
+  border-collapse: collapse;
+  width: 100%;
+  color: #102b50;
+  font-size: 13px;
+}
+.admin-shell .page-content table th {
+  background: #f5f7fa;
+  color: #253b57;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.admin-shell .page-content table td {
+  vertical-align: middle;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+.admin-shell .page-content table :is(th, td) { padding: 13px 15px; }
+.admin-shell .page-content table tbody tr:nth-child(odd) { background: #ffffff; }
+.admin-shell .page-content table tbody tr:nth-child(even) { background: #fafbfc; }
+.admin-shell .page-content table tbody tr:hover { background: #f3f7fc; }
+.admin-shell .page-content table button:not(:disabled) {
+  white-space: nowrap;
+  min-height: 38px;
+  min-width: 94px;
+  padding: 8px 14px;
+  border-radius: 9px;
+}
+
+/* Users: give the directory the width it needs before showing detail cards. */
+.admin-shell .page-content wayhunter-users-page .directory form {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #fafbfc;
+}
+.admin-shell .page-content wayhunter-users-page .directory form h4 { margin: 0 0 12px; }
+.admin-shell .page-content wayhunter-users-page .directory form fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
+  gap: 12px;
+  align-items: end;
+}
+.admin-shell .page-content wayhunter-users-page .directory form fieldset > div { min-width: 0; }
+.admin-shell .page-content wayhunter-users-page .directory form fieldset button {
+  min-width: 91px;
+  white-space: nowrap;
+  padding: 8px 12px;
+}
+.admin-shell .page-content wayhunter-users-page .table-scroll table {
+  min-width: 830px;
+  table-layout: fixed;
+}
+.admin-shell .page-content wayhunter-users-page .table-scroll :is(th, td):nth-child(1) { width: 21%; }
+.admin-shell .page-content wayhunter-users-page .table-scroll :is(th, td):nth-child(2) { width: 28%; }
+.admin-shell .page-content wayhunter-users-page .table-scroll :is(th, td):nth-child(3) { width: 17%; }
+.admin-shell .page-content wayhunter-users-page .table-scroll :is(th, td):nth-child(4) { width: 20%; white-space: nowrap; }
+.admin-shell .page-content wayhunter-users-page .table-scroll :is(th, td):nth-child(5) { width: 14%; text-align: end; }
+.admin-shell .page-content wayhunter-users-page .table-scroll td.wh-user-ref code {
+  display: inline-block;
+  max-width: 100%;
+  padding: 5px 8px;
+  background: #f4f6fa;
+  border-radius: 7px;
+  color: #24476d;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.admin-shell .page-content wayhunter-users-page .table-scroll td.wh-user-ref code:focus-visible { outline: 2px solid #d8ad57; }
+
+/* All KPI cards: white by default. Navy only while the pointer is over the card. */
+.admin-shell .page-content .dashboard .metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 15px;
+}
+.admin-shell .page-content .dashboard wh-card.metric-card {
+  --glass: #ffffff !important;
+  --ink: #102b50 !important;
+  --muted: #66768a !important;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 185px;
+  padding: 20px;
+  background: #ffffff !important;
+  border: 1px solid #e2e6ec;
+  border-top: 2px solid #d8ad57;
+  border-radius: 15px;
+  color: #102b50 !important;
+  box-shadow: 0 8px 24px rgb(16 43 80 / 6%);
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.admin-shell .page-content .dashboard wh-card.metric-card .metric-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border-radius: 9px;
+}
+.admin-shell .page-content .dashboard wh-card.metric-card .metric-label {
+  font: 700 13px / 1.42 Inter, "Segoe UI", system-ui, sans-serif;
+  color: #102b50 !important;
+  min-height: 38px;
+  margin: 0;
+  letter-spacing: -.01em;
+}
+.admin-shell .page-content .dashboard wh-card.metric-card .metric-value {
+  margin: auto 0 0;
+  font-size: clamp(28px, 2.7vw, 35px);
+  line-height: 1.05;
+  font-weight: 750;
+  color: #102b50 !important;
+}
+.admin-shell .page-content .dashboard wh-card.metric-card :is(.metric-detail, .trend) {
+  margin: auto 0 0;
+  color: #60718a !important;
+  font-size: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .admin-shell .page-content .dashboard wh-card.metric-card:hover {
+    --glass: #0d3269 !important;
+    --ink: #ffffff !important;
+    --muted: #e1ebf8 !important;
+    background: #0d3269 !important;
+    color: #ffffff !important;
+    border-color: #0d3269;
+    box-shadow: 0 14px 28px rgb(6 27 64 / 17%);
+    transform: translateY(-2px);
+  }
+  .admin-shell .page-content .dashboard wh-card.metric-card:hover :is(.metric-label, .metric-value, .metric-detail, .trend, .trend strong) {
+    color: #ffffff !important;
+  }
+}
+
+/* Balanced chart panels. */
+.admin-shell .page-content .dashboard .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.admin-shell .page-content .dashboard .charts > section { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
+.admin-shell .page-content .dashboard .charts > section > :is(wh-card, wayhunter-dashboard-chart) { flex: 1; }
+.admin-shell .page-content .dashboard .section-title { font-size: 18px; font-weight: 700; }
+
+@media (max-width: 1599px) {
+  .admin-shell .page-content wayhunter-users-page .review-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1600px) {
+  .admin-shell .page-content wayhunter-users-page .review-grid { grid-template-columns: minmax(0, 1.9fr) minmax(330px, .8fr); }
+}
+@media (max-width: 1119px) {
+  .admin-shell .page-content .dashboard .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .admin-shell .page-content .dashboard .charts { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell .page-content wayhunter-users-page .directory form fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-shell .page-content wayhunter-users-page .directory form fieldset button { justify-self: start; }
+}
+@media (max-width: 700px) {
+  .admin-shell .page-content .dashboard .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .admin-shell .page-content { padding: 16px; }
+  .admin-shell .page-content .dashboard .metrics { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell .page-content .dashboard wh-card.metric-card { min-height: 145px; }
+  .admin-shell .page-content .dashboard wh-card.metric-card .metric-label { min-height: 0; }
+  .admin-shell .page-content wayhunter-users-page .directory form fieldset { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell .page-content wayhunter-users-page .directory form fieldset button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell .page-content .dashboard wh-card.metric-card { transition: none; }
+  .admin-shell .page-content .dashboard wh-card.metric-card:hover { transform: none; }
+}
+/* WAYHUNTER_ADMIN_PROFESSIONAL_UI_END */
+
+/* WAYHUNTER_HUNTER_LAYOUT_FIX_BEGIN */
+/* Keep the applications table wide, scannable and bounded vertically. */
+.admin-shell .page-content wayhunter-hunter-verification-page .workspace {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .review-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  min-width: 0;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .review-grid > section {
+  min-width: 0;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .review-grid > section.panel {
+  padding: clamp(18px, 2.1vw, 27px);
+  background: #fff;
+  border: 1px solid #e1e6ef;
+  border-radius: 15px;
+  box-shadow: 0 6px 22px rgb(16 43 80 / 5%);
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .panel > button {
+  justify-self: start;
+  width: auto;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 9px 16px;
+  white-space: normal;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .panel > div:has(#hunter-live-query) {
+  max-width: 570px;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .wh-hunter-summary {
+  margin: 0;
+  color: #617086;
+  font-size: 13px;
+  font-weight: 600;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll {
+  min-width: 0;
+  max-width: 100%;
+  max-height: min(65dvh, 670px);
+  overflow: auto;
+  border: 1px solid #e1e6ef;
+  border-radius: 12px;
+  scrollbar-gutter: stable;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll table {
+  width: 100%;
+  min-width: 880px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f3f6fa;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 750;
+  border-bottom: 1px solid #dfe5ed;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td) {
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: middle;
+  line-height: 1.45;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(1) { width: 28%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(2) { width: 16%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(3) { width: 16%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(4) { width: 14%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(5) { width: 12%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(6) { width: 14%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll tbody tr { height: 62px; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll tbody tr:nth-child(odd) { background: #fff; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll tbody tr:nth-child(even) { background: #fafcff; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll tbody tr:hover { background: #eef5ff; }
+.admin-shell .page-content wayhunter-hunter-verification-page .wh-hunter-place {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .wh-hunter-ref {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #f1f4f8;
+  border-radius: 7px;
+  padding: 6px 8px;
+  color: #254361;
+  font-size: 12px;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .wh-hunter-ref:focus-visible {
+  outline: 3px solid #d8ad57;
+  outline-offset: 2px;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .wh-hunter-status {
+  display: inline-flex;
+  padding: 5px 9px;
+  max-width: 100%;
+  border-radius: 999px;
+  background: #fff2d9;
+  color: #795017;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll button {
+  white-space: nowrap;
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .actions[aria-label='Application pages'] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 0;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .details,
+.admin-shell .page-content wayhunter-hunter-verification-page #hunter-details-title {
+  min-width: 0;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .detail dl {
+  display: grid;
+  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+  gap: 9px 15px;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .detail :is(dd, dt) {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .admin-shell .page-content wayhunter-hunter-verification-page .review-grid > section.panel { padding: 15px; }
+  .admin-shell .page-content wayhunter-hunter-verification-page .table-scroll { max-height: 540px; }
+  .admin-shell .page-content wayhunter-hunter-verification-page .detail dl { grid-template-columns: minmax(0, 1fr); }
+}
+/* WAYHUNTER_HUNTER_LAYOUT_FIX_END */
+
+/* WAYHUNTER_ALL_MODULES_LAYOUT_V2_START */
+.admin-shell .page-content { --professional-rule: #e5eaf0; --professional-soft: #f7f9fc; }
+.admin-shell .page-content :is(.workspace, .dashboard) { width: 100%; min-width: 0; }
+.admin-shell .page-content :is(.review-grid, .content-grid, .overview-grid, .metrics, .charts) > * { min-width: 0; }
+.admin-shell .page-content :is(.card, .panel, wh-card, .details, .decision) { min-width: 0; }
+.admin-shell .page-content :is(.card, .panel) { background: #fff; }
+.admin-shell .page-content :is(.card, .panel, wh-card) :is(h3,h4) { margin-block-start: 0; }
+.admin-shell .page-content :is(.card, .panel, wh-card) p { max-width: 78ch; }
+.admin-shell .page-content :is(.table-scroll, .district-table-scroll, wh-data-table .scroll) {
+  max-width: 100%; overflow-x: auto; border-color: var(--professional-rule); border-radius: 12px;
+}
+.admin-shell .page-content :is(.table-scroll, .district-table-scroll) { scrollbar-width: thin; }
+.admin-shell .page-content :is(table, wh-data-table table) { border-collapse: collapse; width: 100%; }
+.admin-shell .page-content table :is(td,th) { vertical-align: middle; border-bottom: 1px solid var(--professional-rule); }
+.admin-shell .page-content table th { background: #f4f7fb; font-weight: 700; }
+.admin-shell .page-content table td { background: transparent; }
+.admin-shell .page-content table :is(button,a) { font-size: .8125rem; }
+.admin-shell .page-content table button:not(:disabled) { white-space: nowrap; padding: .47rem .85rem; min-height: 38px; min-width: 0; }
+.admin-shell .page-content :is(.directory-state, .queue-state, .catalog-state, .activity-state, .report-state) {
+  background: var(--professional-soft); border-radius: 10px; padding: .7rem .95rem;
+}
+.admin-shell .page-content :is(.actions, nav[aria-label*='pages'], .toolbar) { align-items: center; gap: .7rem; }
+.admin-shell .page-content :is(input,select,textarea) { min-width: 0; }
+.admin-shell .page-content :is(.detail, .data-list > div) { min-width: 0; }
+.admin-shell .page-content :is(.detail, .data-list > div) :is(p, dd) { overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .admin-shell .page-content :is(.review-grid, .content-grid) { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell .page-content :is(.card, .panel, wh-card) { min-width: 0; }
+}
+/* WAYHUNTER_ALL_MODULES_LAYOUT_V2_END */
+
+.admin-shell .page-content .review-grid.record-stack { grid-template-columns: minmax(0, 1fr); }
+.admin-shell .page-content .record-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+  margin-block: .75rem;
+}
+.admin-shell .page-content .record-table {
+  max-width: 100%;
+  max-height: min(27rem, 58vh);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+.admin-shell .page-content .record-table :is(th, td) { padding: .55rem .75rem; vertical-align: middle; }
+.admin-shell .page-content .record-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--surface-secondary);
+  text-align: start;
+}
+.admin-shell .page-content :is(.record-id, .record-status) { white-space: nowrap; }
+.admin-shell .page-content .record-id { color: var(--ink); font-size: .8125rem; }
+.admin-shell .page-content .record-status {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .15rem .5rem;
+  background: var(--surface-secondary);
+  font-size: .8125rem;
+}
+.admin-shell .page-content .record-table button.record-action:not(:disabled) {
+  background: var(--surface-secondary);
+  border-color: var(--control-border);
+  color: var(--ink);
+  min-height: 36px;
+  padding: .35rem .65rem;
+}
+.admin-shell .page-content .record-table button.record-action:hover:not(:disabled) {
+  background: var(--surface-ivory);
+}
+.admin-shell .page-content .record-table:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.admin-shell .page-content .dashboard wh-card.metric-card:focus-visible {
+  background: #0d3269 !important;
+  border-color: #0d3269;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  color: #ffffff !important;
+}
+.admin-shell .page-content .dashboard wh-card.metric-card:focus-visible :is(.metric-label, .metric-value, .metric-detail, .trend, .trend strong) {
+  color: #ffffff !important;
+}
+
+/* WAYHUNTER_GLOBAL_GAP_FIX_BEGIN */
+/* Lightweight and consistent internal spacing for all authenticated modules.
+   Empty space AFTER the last real record is natural; do not stretch cards or fake data. */
+.admin-shell .page-content > router-outlet + * { display: block; min-width: 0; }
+.admin-shell .page-content :is(.workspace, .dashboard, .reports) {
+  row-gap: clamp(12px, 1.4vw, 20px);
+}
+.admin-shell .page-content :is(.review-grid, .content-grid) {
+  gap: clamp(12px, 1.3vw, 18px);
+  align-items: start;
+}
+.admin-shell .page-content :is(.card, .panel, wh-card) { min-width: 0; }
+.admin-shell .page-content :is(.table-scroll, .wh-session-directory-scroll) {
+  max-width: 100%;
+}
+@media (max-width: 64rem) {
+  .admin-shell .page-content :is(.review-grid, .content-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* WAYHUNTER_GLOBAL_GAP_FIX_END */
+
+/* WAYHUNTER_MASTER17_POLISH_BEGIN */
+/* Scoped to authenticated & preview admin shells; do not change login visuals. */
+.admin-shell {
+  --workspace-bg: #fffdf9;
+  --glass: #ffffff;
+  --surface: #ffffff;
+  --wash: #fffaf1;
+  --ink: #112f51;
+  --muted: #596a7c;
+  --line: #e3e7ec;
+  --control-border: #bec9d5;
+  --panel-shadow: 0 6px 22px rgb(17 47 81 / 6%);
+  --radius-panel: 14px;
+  --radius-control: 10px;
+  color: var(--ink);
+  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+}
+.admin-shell .main-area { min-width: 0; background: #fffdf9; }
+.admin-shell .page-content {
+  min-width: 0;
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: clamp(15px, 2vw, 30px);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.admin-shell .page-content :is(.dashboard,.advertisements,.reports,.workspace,.directory,.table-scroll,.details,.panel,.card,wh-card) { min-width: 0; }
+.admin-shell .page-content :is(.intro,.hero) {
+  background: linear-gradient(108deg,#fff 9%,#fffcf7 90%);
+  border-radius: 14px;
+  border-top: 2px solid #d3aa53;
+  padding: clamp(16px,2.2vw,28px);
+  box-shadow: var(--panel-shadow);
+}
+.admin-shell .page-content .page-title {
+  font-size: clamp(24px,2.5vw,36px);
+  font-weight: 750;
+  letter-spacing: -.03em;
+  line-height: 1.2;
+  margin: 0 0 18px;
+}
+.admin-shell .page-content :is(.intro h2,.hero h2) {
+  font-size: clamp(23px,2.4vw,35px);
+  font-weight: 750;
+  letter-spacing: -.03em;
+  line-height: 1.25;
+}
+.admin-shell .page-content :is(.filters,.toolbar,.actions,.content-grid,.review-grid,.charts,.metrics) { gap: clamp(10px,1.15vw,18px); }
+.admin-shell .page-content :is(wh-card,.panel,.card,.details) {
+  border-radius: 14px;
+  box-shadow: var(--panel-shadow);
+  overflow-wrap: anywhere;
+}
+.admin-shell .page-content :is(wh-card,.panel,.card,.details) > :is(h2,h3) { line-height: 1.3; }
+.admin-shell .page-content :is(.table-scroll,.district-table-scroll,.wh-live-table-scroll,wh-data-table) {
+  max-width: 100%;
+  min-width: 0;
+}
+.admin-shell .page-content :is(.table-scroll,.district-table-scroll,.wh-live-table-scroll) {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.admin-shell .page-content table { width: 100%; border-collapse: collapse; }
+.admin-shell .page-content :is(th,td) { padding: .7rem .8rem; vertical-align: middle; }
+.admin-shell .page-content thead { background: #f6f8fa; }
+.admin-shell .page-content tbody tr:nth-child(even) { background: #fbfcfd; }
+.admin-shell .page-content tbody tr:hover { background: #f3f7fb; }
+.admin-shell .page-content :is(input:not([type='checkbox'],[type='radio'],[type='range'],[type='file']),select,textarea) {
+  min-height: 44px;
+  max-width: 100%;
+  color: #112f51;
+  background: #ffffff;
+  border-radius: 9px;
+}
+.admin-shell .page-content :is(button,input,select,textarea,a):focus-visible { outline: 3px solid #c69d46; outline-offset: 2px; }
+.admin-shell .page-content button:not(:disabled) { border-radius: 9px; }
+/* KPI cards: white normally; royal blue on hover, readable labels & counts. */
+.admin-shell .page-content .metric-card {
+  background: #fff;
+  color: #112f51;
+  border-top: 2px solid #d3aa53;
+  transition: background-color .18s ease, color .18s ease;
+}
+.admin-shell .page-content .metric-card:hover {
+  background: #173f70;
+  border-color: #173f70;
+  color: #ffffff;
+}
+.admin-shell .page-content .metric-card:hover :is(.metric-label,.metric-value,.metric-detail,.trend,h3,p) { color: #ffffff; }
+.admin-shell .page-content .metric-card:hover .metric-icon { color: #112f51; background: #e8bd65; }
+.admin-shell :is(.sidebar,.drawer) { color: #fff; }
+.admin-shell :is(.sidebar,.drawer) .nav-link.active { color: #112c4d; }
+.admin-shell :is(.sidebar,.drawer) .nav-link:not(.active):hover { color: #fff; }
+@media (max-width: 850px) {
+  .admin-shell .page-content { padding: 14px; }
+  .admin-shell .page-content :is(.content-grid,.review-grid) { grid-template-columns: minmax(0,1fr); }
+  .admin-shell .page-content .metrics { grid-template-columns: repeat(auto-fit,minmax(min(100%,205px),1fr)); }
+  .admin-shell .page-content .charts { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell .page-content .metric-card { transition: none; }
+}
+/* WAYHUNTER_MASTER17_POLISH_END */

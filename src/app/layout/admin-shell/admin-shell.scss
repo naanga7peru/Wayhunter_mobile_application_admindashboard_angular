@@ -40,11 +40,12 @@
 }
 
 .main-area { grid-area: main; min-width: 0; }
-.page-content { max-width: 100rem; margin-inline: auto; padding: clamp(.75rem, 2.6vw, 2rem); }
+.page-content { max-width: 100rem; margin-inline: auto; padding: clamp(var(--space-2), 2.6vw, var(--space-4)); }
 .page-title {
-  margin: 0 0 1rem;
-  color: var(--royal-blue);
-  font: 400 clamp(1.85rem, 3vw, 2.65rem)/1.1 var(--heading-font);
+  margin: 0 0 var(--space-3);
+  color: var(--ink);
+  font: 700 clamp(1.5rem, 2.2vw, 2rem)/1.2 var(--heading-font);
+  letter-spacing: -.025em;
   overflow-wrap: anywhere;
 }
 
@@ -103,3 +104,32 @@
   }
   .mobile-toggle:hover:not(:disabled) { background: var(--soft-gold); }
 }
+
+/* WAYHUNTER_GLOBAL_GAP_FIX_BEGIN */
+/* The sidebar occupies a fixed viewport rail while the main document scrolls.
+   This avoids the rail ending part-way through a long Admin page. */
+@media (width > 64rem) {
+  :host { min-height: 100dvh; }
+  .admin-shell {
+    min-height: 100dvh;
+    align-items: stretch;
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+  .main-area {
+    min-height: calc(100dvh - 64px);
+    min-width: 0;
+    background: #fffcf7;
+  }
+  .page-content {
+    min-height: calc(100dvh - 64px);
+    box-sizing: border-box;
+    padding-block: clamp(16px, 1.8vw, 26px);
+  }
+  .sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width <= 64rem) {
+  .admin-shell { min-height: 100dvh; }
+  .main-area { min-height: calc(100dvh - 64px); }
+  .page-content { padding-block: 16px 22px; }
+}
+/* WAYHUNTER_GLOBAL_GAP_FIX_END */

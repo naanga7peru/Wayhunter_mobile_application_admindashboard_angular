@@ -178,3 +178,9 @@ th {
   .status-card { padding-inline: .65rem; }
   fieldset div { flex-basis: 100%; }
 }
+.account-record {
+  display: grid;
+  grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+  gap: .5rem 1rem;
+}
+.account-record dd { margin: 0; overflow-wrap: anywhere; }

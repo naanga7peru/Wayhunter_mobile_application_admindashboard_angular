@@ -4,7 +4,6 @@ import { NavigationEnd, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom } from 'rxjs';
 import { vi } from 'vitest';
-import { environment } from '../../../environments/environment';
 import { appConfig } from '../../app.config';
 import { AdminAccessService } from '../permissions/admin-access.service';
 
@@ -270,38 +269,15 @@ describe('Admin workspace integration', () => {
     }
   });
 
-  it('only checks Dashboard health on demand and keeps Admin access denied after success and failure', async () => {
+  it('omits the Dashboard health diagnostic and keeps Admin access protected', async () => {
     const harness = await RouterTestingHarness.create('/preview/dashboard');
     const router = TestBed.inject(Router);
     const http = TestBed.inject(HttpTestingController);
-    const healthUrl = `${environment.apiBaseUrl}/health`;
 
     expect(router.url).toBe('/preview/dashboard');
     http.expectNone(() => true);
-    const healthCard = harness.routeNativeElement!.querySelector('wh-card[heading="Platform health"]')!;
-    const button = healthCard.querySelector<HTMLButtonElement>('button')!;
-    const status = healthCard.querySelector('.health-status[role="status"]')!;
-
-    button.click();
-    harness.detectChanges();
-    expect(status.textContent).toContain('Checking');
-    const request = http.expectOne({ method: 'GET', url: healthUrl });
-    expect(request.request.headers.has('Authorization')).toBe(false);
-    request.flush({ service: 'Wayhunter.Api', status: 'ok', timestampUtc: '2026-11-23T00:00:00Z' });
-    harness.detectChanges();
-    expect(status.textContent).toBe('Backend connected');
+    expect(harness.routeNativeElement!.querySelector('wh-card[heading="Platform health"]')).toBeNull();
     expect(TestBed.inject(AdminAccessService).decide().allowed).toBe(false);
-
-    button.click();
-    const failedRequest = http.expectOne({ method: 'GET', url: healthUrl });
-    expect(failedRequest.request.headers.has('Authorization')).toBe(false);
-    failedRequest.flush(
-      { message: 'Internal diagnostics' },
-      { status: 401, statusText: 'Unauthorized' },
-    );
-    harness.detectChanges();
-    expect(status.textContent).toBe('Backend unavailable');
-    expect(status.textContent).not.toContain('Internal diagnostics');
 
     await harness.navigateByUrl('/admin/dashboard');
     expect(router.url).toBe('/login');

@@ -135,17 +135,18 @@
         </div>
         @if (history(); as result) {
           @if (result.kind === 'ready') {
-            <ul>
-              @for (job of result.data; track job.jobId) {
-                <li>
-                  <button type="button" (click)="selection.set(job)" [attr.aria-pressed]="selected()?.jobId === job.jobId">
-                    {{ job.dueAtUtc | date:'medium':'UTC' }} · {{ job.jobId }}
-                  </button>
-                </li>
-              } @empty {
-                <li role="status">No notification schedules were returned.</li>
-              }
-            </ul>
+            <div class="record-table" role="region" aria-label="Notification schedules" tabindex="0">
+              <table>
+                <thead><tr><th scope="col">Schedule reference</th><th scope="col">Due (UTC)</th><th scope="col">Details</th></tr></thead>
+                <tbody>
+                  @for (job of result.data; track job.jobId) {
+                    <tr><th scope="row"><code class="record-id" [title]="job.jobId"><span aria-hidden="true">{{ job.jobId.slice(0, 8) }}&#8230;</span><span class="visually-hidden">{{ job.jobId }}</span></code></th><td>{{ job.dueAtUtc | date:'medium':'UTC' }}</td>
+                      <td><button class="record-action" type="button" [attr.aria-label]="'View details for schedule ' + job.jobId"
+                        (click)="selection.set(job)" [attr.aria-pressed]="selected()?.jobId === job.jobId">View details</button></td></tr>
+                  } @empty { <tr><td colspan="3" role="status">No notification schedules were returned.</td></tr> }
+                </tbody>
+              </table>
+            </div>
           } @else {
             <p id="schedule-history-status" role="status">{{ messages[result.kind] }}</p>
           }

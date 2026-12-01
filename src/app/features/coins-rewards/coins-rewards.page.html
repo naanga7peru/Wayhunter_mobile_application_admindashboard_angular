@@ -33,12 +33,17 @@
       @case ('error') { <wh-error-state message="The rule versions could not be loaded." /> }
       @case ('unavailable') { <p role="status">Rule versions are unavailable.</p> }
       @case ('ready') {
-        <ul>
-          @for (version of versions!.data; track version.ruleVersionId) {
-            <li>{{ version.versionCode }} · {{ version.voucherCostCoins | number }} Coins · LKR {{ version.voucherReferenceLkr | number }}
-              · Effective {{ version.effectiveFromUtc | date:'medium':'UTC' }} UTC</li>
-          } @empty { <li>No rule versions were returned.</li> }
-        </ul>
+        <div class="record-table" role="region" aria-label="Voucher rule versions" tabindex="0">
+              <table>
+                <thead><tr><th scope="col">Version</th><th scope="col">Cost (Coins)</th><th scope="col">Value (LKR)</th><th scope="col">Effective (UTC)</th></tr></thead>
+                <tbody>
+                @for (version of versions!.data; track version.ruleVersionId) {
+                  <tr><th scope="row">{{ version.versionCode }}</th><td>{{ version.voucherCostCoins | number }}</td>
+                      <td>{{ version.voucherReferenceLkr | number }}</td><td>{{ version.effectiveFromUtc | date:'medium':'UTC' }}</td></tr>
+                } @empty { <tr><td colspan="4" role="status">No rule versions were returned.</td></tr> }
+              </tbody>
+              </table>
+            </div>
       }
     }
   </wh-card>

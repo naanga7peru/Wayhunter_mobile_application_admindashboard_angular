@@ -46,11 +46,16 @@
           <button type="button" (click)="refreshAudit()">Refresh my audit history</button>
           @let audit = ownAudit();
           @if (audit.kind === 'ready') {
-            <ul>
-              @for (entry of audit.data; track $index) {
-                <li>{{ entry.action }} · {{ entry.occurredAtUtc | date:'medium':'UTC' }} UTC</li>
-              } @empty { <li>No audited stock reads for this account.</li> }
-            </ul>
+            <div class="record-table" role="region" aria-label="My voucher stock audit" tabindex="0">
+              <table>
+                <thead><tr><th scope="col">Action</th><th scope="col">Occurred (UTC)</th></tr></thead>
+                <tbody>
+                @for (entry of audit.data; track $index) {
+                  <tr><th scope="row">{{ entry.action }}</th><td>{{ entry.occurredAtUtc | date:'medium':'UTC' }}</td></tr>
+                } @empty { <tr><td colspan="2" role="status">No audited stock reads for this account.</td></tr> }
+              </tbody>
+              </table>
+            </div>
           } @else {
             <p role="status">{{ auditMessages[audit.kind] }}</p>
           }

@@ -1,17 +1,16 @@
 <div class="dashboard">
   @if (authenticatedWorkspace) {
-    <header class="intro"><h2 class="intro-title">Analytics</h2></header>
     <section class="overview" aria-labelledby="live-kpis">
       <h2 class="section-title" id="live-kpis">KPI overview</h2>
       <div class="metrics">
-        @for (metric of liveMetrics(); track metric.label; let first = $first; let index = $index) {
-          <wh-card class="metric-card" [class.metric-lead]="first" [class.metric-reviews]="index === 2">
+        @for (metric of liveMetrics(); track metric.label; let index = $index) {
+          <wh-card class="metric-card" tabindex="0">
             <ng-container [ngTemplateOutlet]="metricIcon" [ngTemplateOutletContext]="{ $implicit: index }" />
             <h3 class="metric-label">{{ metric.label }}</h3>
             @if (metric.value !== undefined) {
               <p class="metric-value">{{ metric.value | number }}</p>
             } @else {
-              <p class="metric-detail" role="status">{{ metric.loading ? 'Loading…' : 'Unavailable' }}</p>
+              <p class="metric-detail" role="status">{{ kpiMessages[metric.state ?? 'unavailable'] }}</p>
             }
           </wh-card>
         }
@@ -25,7 +24,7 @@
             [value]="plannedWindow()" (valueChange)="selectPlannedWindow($event)" />
           @if (plannedTrips?.(); as result) {
             @if (result.kind === 'ready' && hasPlannedTrips()) {
-              <wayhunter-dashboard-chart heading="Planned trips by start date" kind="bars" unit="draft trip plans"
+              <wayhunter-dashboard-chart heading="Planned trips by start date" kind="bars" unit="draft trip plans" daily
                 scope="granted trip scope" [points]="result.data" />
             } @else {
               <wh-card heading="Planned trips by start date">
@@ -43,21 +42,22 @@
             [value]="range()" (valueChange)="selectRange($event)" />
         @if (registrations?.(); as result) {
           @if (result.kind === 'ready' && hasRegistrations()) {
-            <wayhunter-dashboard-chart heading="User growth" kind="line" unit="registrations"
+              <wayhunter-dashboard-chart heading="User growth" kind="line" unit="registrations" daily
               scope="granted account scope" [points]="result.data" />
           } @else {
             <wh-card heading="User growth">
               <p>Daily registrations for accounts covered by your user directory grants (UTC).</p>
               <p role="status">{{ result.kind === 'ready' ? 'No registrations in this date range.' : analyticsMessages[result.kind] }}</p>
+              @if (result.kind === 'unavailable' || result.kind === 'error' || result.kind === 'network') {
+                <button type="button" (click)="retryRegistrations()">Retry user growth</button>
+              }
             </wh-card>
           }
         }
         </section>
       </div>
     </section>
-    <section class="district">
-      <wh-card heading="Trip activity by district"><p>Trip plans do not have a canonical district field for reporting.</p></wh-card>
-    </section>
+    <p class="district-notice"><strong>Trip activity by district.</strong> District reporting requires a canonical district on each trip plan.</p>
     <wh-card class="activity operations" heading="Recent administrative activity">
       <p>Your recorded voucher stock reads (up to 50).</p>
       @if (ownAudit?.(); as result) {
@@ -70,6 +70,9 @@
           </ul>
         } @else {
           <p role="status">{{ result.kind === 'ready' ? 'No recorded voucher stock reads.' : analyticsMessages[result.kind] }}</p>
+          @if (result.kind === 'network' || result.kind === 'unavailable' || result.kind === 'error') {
+            <button whButton type="button" variant="outline" (click)="retryOwnAudit()">Retry activity</button>
+          }
         }
       }
     </wh-card>
@@ -116,8 +119,8 @@
     <section class="overview" aria-labelledby="overview-heading">
       <h2 class="section-title" id="overview-heading">KPI overview</h2>
       <div class="metrics">
-        @for (metric of sample.view.metrics; track metric.label; let first = $first; let index = $index) {
-          <wh-card class="metric-card" [class.metric-lead]="first" [class.metric-reviews]="index === 2">
+        @for (metric of sample.view.metrics; track metric.label; let index = $index) {
+          <wh-card class="metric-card" tabindex="0">
             <ng-container [ngTemplateOutlet]="metricIcon" [ngTemplateOutletContext]="{ $implicit: index }" />
             <h3 class="metric-label">{{ metric.label }}</h3>
             <p class="metric-value">{{ metric.value | number }}</p>
@@ -127,7 +130,7 @@
                 @if (metric.change > 0) { + }
                 {{ metric.change | number }}
               </strong>
-              {{ first ? 'new accounts in period' : 'vs. previous period' }}
+              {{ index === 0 ? 'new accounts in period' : 'vs. previous period' }}
             </p>
           </wh-card>
         }
@@ -221,15 +224,6 @@
     </wh-card>
   }
 
-  <wh-card class="platform" heading="Platform health">
-    <div class="diagnostics">
-      <div>
-        <p class="muted">This check reports API connectivity only. Database and Admin access require separate verification.</p>
-        <p class="health-status" role="status">{{ backendStatus() }}</p>
-      </div>
-      <button whButton variant="outline" [loading]="checkingBackend()" (click)="checkBackend()">Check backend /health</button>
-    </div>
-  </wh-card>
 </div>
 
 <ng-template #metricIcon let-index>

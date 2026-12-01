@@ -4,13 +4,23 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 
 ## Development server
 
+Use Node.js 24 LTS at version 24.15.0 or later in the 24.x line. Install dependencies from the lockfile with `npm ci`.
+
 To start a local development server, run:
 
 ```bash
-ng serve
+npm start
 ```
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+
+For Admin sign-in, start the local backend on `https://localhost:5446`, then run:
+
+```bash
+npm start -- --host localhost --port 4200 --ssl --proxy-config proxy.local.json
+```
+
+Open `https://localhost:4200/login` and use an authorized development Admin account. Admin sessions require HTTPS and the browser sends Admin API requests to the same origin. Deployed builds need HTTPS and same-origin routing to the backend for `/api` and `/health`.
 
 ## Code scaffolding
 
@@ -46,13 +56,13 @@ ng test
 
 ## Running end-to-end tests
 
-For end-to-end (e2e) testing, run:
+For browser navigation and chart checks, start the development preview on port 4201:
 
 ```bash
-ng e2e
+npm start -- --port 4201
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Run `tests/admin-navigation.browser.js` with Playwright. It exercises the development preview. Use the HTTPS setup above with a running backend to verify the signed-in Admin workspace.
 
 ## Additional Resources
 

@@ -1,6 +1,6 @@
 :host { display: block; min-width: 0; }
 
-.dashboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.dashboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .intro {
   display: flex;
   align-items: center;
@@ -32,10 +32,25 @@
 }
 .dashboard-source p { margin: 0; color: var(--muted); font-size: .8125rem; }
 .source-label { font-weight: 750; }
-.section-title { margin: 0 0 .65rem; font-size: 1.15rem; }
-.metrics, .charts { display: grid; gap: .75rem; }
+.section-title { margin: 0 0 var(--space-1); font-size: var(--text-section); }
+.metrics, .charts { display: grid; gap: var(--space-2); }
 .metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
-.charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.charts > section {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.charts > section > wh-card { min-height: 19rem; }
+.district-notice {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-inline-start: 2px solid var(--edge-gold);
+  background: var(--surface-secondary);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
 
 .activity {
   --table-row: var(--glass);
@@ -45,11 +60,8 @@
   --table-cell-inline: clamp(.25rem, 1.1vw, 1rem);
 }
 
-@media (min-width: 980px) {
-  .dashboard { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
-  .intro, .dashboard-source, .overview, .platform,
-  .dashboard:not(:has(.analytics)) .reviews { grid-column: 1 / -1; }
-  .analytics, .activity { grid-column: span 2; }
+@media (max-width: 47rem) {
+  .charts { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 540px) {
   .activity { --table-min-width: 0; }
@@ -72,5 +84,3 @@
 .review-list li + li { border-block-start: 1px solid var(--line); }
 .review-link { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 44px; font-size: .875rem; font-weight: 650; }
 .review-link:hover { text-decoration: underline; }
-.diagnostics { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
-.health-status { margin: .35rem 0 0; font-weight: 650; }

@@ -31,13 +31,13 @@
           <input id="hazard-search" type="search" #searchBox [value]="search()" (input)="search.set(searchBox.value)" />
         </div>
         @if (visibleReports().length) {
-          <div class="table-scroll" role="region" aria-label="Hazard reports table" tabindex="0">
+          <div class="table-scroll record-table" role="region" aria-label="Hazard reports table" tabindex="0">
             <table>
               <thead><tr><th scope="col">Hazard reference</th><th scope="col">Status</th>
                 <th scope="col">Reported at</th><th scope="col">Details</th></tr></thead>
               <tbody>
                 @for (report of visibleReports(); track report.hazardId) {
-                  <tr><th scope="row">{{ report.hazardId }}</th><td>{{ report.status }}</td>
+                  <tr><th scope="row"><code class="record-id" [title]="report.hazardId"><span aria-hidden="true">{{ report.hazardId.slice(0, 8) }}&#8230;</span><span class="visually-hidden">{{ report.hazardId }}</span></code></th><td><span class="record-status">{{ report.status }}</span></td>
                     <td>{{ report.reportedAtUtc | date:'medium':'UTC' }} UTC</td>
                     <td><button type="button" [attr.aria-pressed]="selected() === report.hazardId"
                                 (click)="selected.set(report.hazardId)">View report</button></td></tr>

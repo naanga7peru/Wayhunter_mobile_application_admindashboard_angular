@@ -54,7 +54,7 @@
       </form>
       }
 
-      <div class="table-scroll" role="region" aria-label="Places catalog table" tabindex="0">
+      <div class="table-scroll record-table" role="region" aria-label="Places catalog table" tabindex="0">
         <table aria-labelledby="places-list-title" aria-describedby="places-list-status">
           <thead>
             <tr>
@@ -74,9 +74,9 @@
                   <th scope="row">{{ place.placeName }}</th>
                   <td>Unavailable</td>
                   <td>{{ place.district }}</td>
-                  <td>Published</td>
+                  <td><span class="record-status">Published</span></td>
                   <td>Unavailable</td>
-                  <td><button type="button" (click)="selectedId.set(place.placeId)">View details</button></td>
+                  <td><button class="record-action" type="button" [attr.aria-label]="'View details for place ' + place.placeId" (click)="selectedId.set(place.placeId)">View details</button></td>
                 </tr>
               }
             }

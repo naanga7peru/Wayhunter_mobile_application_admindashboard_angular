@@ -5,13 +5,13 @@
     <input id="merchant-search" type="search" #merchantSearchBox [value]="merchantSearch()"
            (input)="merchantSearch.set(merchantSearchBox.value)" />
     @if (visibleMerchants().length) {
-      <div class="table-scroll" role="region" aria-label="Merchant directory" tabindex="0">
+      <div class="table-scroll record-table" role="region" aria-label="Merchant directory" tabindex="0">
         <table aria-label="Merchants">
           <thead><tr><th scope="col">Merchant</th><th scope="col">Verification</th><th scope="col">Details</th></tr></thead>
           <tbody>
             @for (row of visibleMerchants(); track row.merchantId) {
-              <tr><th scope="row">{{ row.name }}</th><td>{{ row.verifiedAtUtc ? 'Verified' : 'Unverified' }}</td>
-                <td><button whButton type="button" [attr.aria-pressed]="merchant()?.merchantId === row.merchantId"
+              <tr><th scope="row">{{ row.name }}</th><td><span class="record-status">{{ row.verifiedAtUtc ? 'Verified' : 'Unverified' }}</span></td>
+                <td><button class="record-action" whButton type="button" [attr.aria-label]="'View details for merchant ' + row.merchantId" [attr.aria-pressed]="merchant()?.merchantId === row.merchantId"
                       (click)="offerSelection.set({ merchantId: row.merchantId, page: 1 })">View details</button></td></tr>
             }
           </tbody>
@@ -50,7 +50,7 @@
     @let listing = offers();
     @if (listing.kind === 'ready') {
       @if (listing.data.items.length) {
-        <div class="table-scroll" role="region" aria-label="Merchant offers" tabindex="0">
+        <div class="table-scroll record-table" role="region" aria-label="Merchant offers" tabindex="0">
           <table aria-label="Merchant offers">
             <thead><tr><th scope="col">Offer</th><th scope="col">Active</th><th scope="col">Verification</th>
               <th scope="col">Valid from</th><th scope="col">Valid until</th></tr></thead>
@@ -89,7 +89,7 @@
   }
   @if (inventory.kind === 'ready') {
     @if (inventory.data.items.length) {
-      <div class="table-scroll" role="region" aria-label="Voucher stock" tabindex="0">
+      <div class="table-scroll record-table" role="region" aria-label="Voucher stock" tabindex="0">
         <table aria-label="Voucher stock by offer">
           <thead><tr><th scope="col">Offer</th><th scope="col">Active</th><th scope="col">Cost (Coins)</th>
             <th scope="col">Reference value (LKR)</th><th scope="col">Valid from</th><th scope="col">Valid until</th>

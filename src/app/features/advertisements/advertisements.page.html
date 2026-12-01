@@ -3,29 +3,67 @@
   <header class="intro"><h2>Advertisements Management</h2>
     <button whButton variant="outline" (click)="refreshInventory.next()" [disabled]="inventory?.()?.kind === 'loading'">Refresh inventory</button>
   </header>
-  @if (canCreateDraft()) {
-    <wh-card heading="Create advertisement draft">
-      <form #draftForm (submit)="$event.preventDefault(); submitDraft(draftForm)">
-        <fieldset [disabled]="savingDraft()">
-          <label for="draft-ad-title">Title</label>
-          <input id="draft-ad-title" name="title" required maxlength="200">
-          <label for="draft-ad-image">Image URL</label>
-          <input id="draft-ad-image" name="imageUrl" type="url" required maxlength="2048">
-          <label for="draft-ad-destination">Destination URL</label>
-          <input id="draft-ad-destination" name="destinationUrl" type="url" maxlength="2048">
-          <label for="draft-ad-start">Start (UTC)</label>
-          <input id="draft-ad-start" name="startAtUtc" required placeholder="2026-12-01T09:00:00Z">
-          <label for="draft-ad-end">End (UTC)</label>
-          <input id="draft-ad-end" name="endAtUtc" required placeholder="2026-12-01T12:00:00Z">
-          <label for="draft-ad-placement">Placement</label>
-          <select id="draft-ad-placement" name="placement"><option value="1">Home banner</option><option value="2">Sponsored place</option></select>
-          <button whButton type="submit">{{ savingDraft() ? 'Creating draft…' : 'Create draft' }}</button>
-        </fieldset>
-      </form>
-    </wh-card>
-  }
+  <wh-card heading="Preview an advertisement image">
+    <ng-container [ngTemplateOutlet]="creativePicker" />
+    <p role="status">Uploading a file requires a browser upload permission and an available image storage service.</p>
+  </wh-card>
   @if (draftMessage()) { <p role="status">{{ draftMessage() }}</p> }
   @if (statusMessage()) { <p role="status">{{ statusMessage() }}</p> }
+  <!-- WAYHUNTER_AD_DETAILS_VISIBLE_V1 -->
+  <wh-card heading="Advertisement details — Create draft">
+    <p class="ad-draft-intro">Enter the advertisement details below. New advertisements are created as drafts, not published automatically.</p>
+    @if (!canCreateDraft()) {
+      <p class="ad-draft-permission" role="status">
+        You can prepare the details, but this Admin session does not have
+        <strong>advertisements.draft.create</strong> permission. Save Draft is disabled.
+      </p>
+    }
+    <form class="ad-create-form" #draftForm (submit)="$event.preventDefault(); submitDraft(draftForm)">
+      <fieldset class="ad-form-grid" [disabled]="savingDraft()">
+        <div class="ad-field ad-field-wide">
+          <label for="draft-ad-title">Advertisement title <span aria-hidden="true">*</span></label>
+          <input id="draft-ad-title" name="title" type="text" placeholder="e.g. Discover Sri Lanka — December offers"
+                 required maxlength="200" autocomplete="off">
+        </div>
+        <div class="ad-field ad-field-wide">
+          <label for="draft-ad-image">Hosted image URL <span aria-hidden="true">*</span></label>
+          <input id="draft-ad-image" name="imageUrl" type="url" placeholder="https://example.com/creative/banner.webp"
+                 required maxlength="2048" inputmode="url" autocomplete="url">
+          <small>The local image picker above previews a file only. It does not upload the image. A hosted URL is required for this draft API until protected image storage is connected.</small>
+        </div>
+        <div class="ad-field ad-field-wide">
+          <label for="draft-ad-destination">Destination URL (optional)</label>
+          <input id="draft-ad-destination" name="destinationUrl" type="url"
+                 placeholder="https://example.com/travel" maxlength="2048" inputmode="url">
+        </div>
+        <div class="ad-field">
+          <label for="draft-ad-placement">Display placement <span aria-hidden="true">*</span></label>
+          <select id="draft-ad-placement" name="placement" required>
+            <option value="1">Home Banner (Flutter Home)</option>
+            <option value="2">Sponsored POI (Place)</option>
+          </select>
+        </div>
+        <div class="ad-field">
+          <label for="draft-ad-start">Start date and time (UTC) <span aria-hidden="true">*</span></label>
+          <input id="draft-ad-start" name="startAtUtc" type="text" required
+                 placeholder="2026-12-03T09:00:00Z" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"
+                 title="Use UTC ISO format, for example 2026-12-03T09:00:00Z">
+        </div>
+        <div class="ad-field">
+          <label for="draft-ad-end">End date and time (UTC) <span aria-hidden="true">*</span></label>
+          <input id="draft-ad-end" name="endAtUtc" type="text" required
+                 placeholder="2026-12-31T18:00:00Z" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"
+                 title="Use UTC ISO format, for example 2026-12-31T18:00:00Z">
+        </div>
+      </fieldset>
+      <div class="ad-form-actions">
+        <button whButton type="submit" [disabled]="!canCreateDraft() || savingDraft()">
+          {{ savingDraft() ? 'Creating draft…' : 'Save advertisement draft' }}
+        </button>
+        <p class="ad-form-hint">Saving does not activate the advertisement or publish it to Flutter.</p>
+      </div>
+    </form>
+  </wh-card>
   <wh-card heading="Advertisement inventory">
     @let live = inventory?.();
     @switch (live?.kind) {
@@ -35,6 +73,7 @@
       @case ('error') { <wh-error-state message="Advertisement inventory could not be loaded." /> }
       @case ('ready') {
         @if (live.data.length) {
+          <div class="table-scroll record-table" role="region" aria-label="Advertisement inventory" tabindex="0">
           <table>
             <caption>Advertisements</caption>
             <thead><tr><th scope="col">Title</th><th scope="col">Starts (UTC)</th><th scope="col">Ends (UTC)</th><th scope="col">Status</th>
@@ -43,7 +82,7 @@
             <tbody>
               @for (row of live.data; track row.id) {
                 <tr><th scope="row">{{ row.title }}</th><td>{{ row.startAtUtc | date:'medium':'UTC' }}</td>
-                  <td>{{ row.endAtUtc | date:'medium':'UTC' }}</td><td>{{ liveStatusLabels[row.status] }}</td>
+                  <td>{{ row.endAtUtc | date:'medium':'UTC' }}</td><td><span class="record-status">{{ liveStatusLabels[row.status] }}</span></td>
                   @if (canChangeStatus()) {
                     <td>
                       @if (row.status === 0 || row.status === 2) {
@@ -61,6 +100,7 @@
               }
             </tbody>
           </table>
+          </div>
         } @else { <wh-empty-state message="No advertisements were returned." /> }
       }
     }
@@ -216,6 +256,28 @@
   }
 
   <wh-card heading="Local creative file preview">
+    <ng-container [ngTemplateOutlet]="creativePicker" />
+  </wh-card>
+
+  @if (snapshot(); as sample) {
+    <wh-card heading="Demo performance">
+      <p class="muted section-note">Illustrative counts across the sample inventory. CTR is clicks divided by impressions.</p>
+      <dl class="performance">
+        <div><dt>Sample impressions</dt><dd>{{ performance().impressions | number }}</dd></div>
+        <div><dt>Sample clicks</dt><dd>{{ performance().clicks | number }}</dd></div>
+        <div><dt>Sample CTR</dt><dd>{{ performance().ctr | number:'1.1-2' }}%</dd></div>
+        <div><dt>Sample active placements</dt><dd>{{ performance().activePlacements | number }}</dd></div>
+      </dl>
+    </wh-card>
+
+    <wh-card heading="Review &amp; audit history">
+      <wh-data-table caption="Illustrative advertisement events" [rows]="sample.history" [columns]="auditColumns" [rowKey]="auditKey" />
+    </wh-card>
+  }
+}
+</div>
+
+<ng-template #creativePicker>
     <div class="intake">
       <div>
         <label for="ad-creative">Select a creative image</label>
@@ -239,22 +301,4 @@
         }
       }
     </div>
-  </wh-card>
-
-  @if (snapshot(); as sample) {
-    <wh-card heading="Demo performance">
-      <p class="muted section-note">Illustrative counts across the sample inventory. CTR is clicks divided by impressions.</p>
-      <dl class="performance">
-        <div><dt>Sample impressions</dt><dd>{{ performance().impressions | number }}</dd></div>
-        <div><dt>Sample clicks</dt><dd>{{ performance().clicks | number }}</dd></div>
-        <div><dt>Sample CTR</dt><dd>{{ performance().ctr | number:'1.1-2' }}%</dd></div>
-        <div><dt>Sample active placements</dt><dd>{{ performance().activePlacements | number }}</dd></div>
-      </dl>
-    </wh-card>
-
-    <wh-card heading="Review &amp; audit history">
-      <wh-data-table caption="Illustrative advertisement events" [rows]="sample.history" [columns]="auditColumns" [rowKey]="auditKey" />
-    </wh-card>
-  }
-}
-</div>
+</ng-template>

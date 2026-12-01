@@ -10,11 +10,11 @@
   `,
   styles: `
     :host {
-      display: block; min-width: 0; padding: clamp(1rem, 3vw, 1.75rem);
+      display: block; min-width: 0; padding: clamp(var(--space-2), 2vw, var(--space-3));
       border: 1px solid var(--line); border-radius: var(--radius-panel);
       background: var(--glass); box-shadow: var(--panel-shadow); backdrop-filter: var(--panel-backdrop, blur(12px));
     }
-    h2 { margin: 0 0 1rem; font: 400 1.25rem/1.2 var(--heading-font); }
+    h2 { margin: 0 0 var(--space-2); font: 650 var(--text-section)/1.3 var(--heading-font); text-wrap: pretty; }
   `,
 })
 export class UiCard {
