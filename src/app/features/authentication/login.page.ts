@@ -1,13 +1,15 @@
 ﻿import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { LoginScorpion } from './login-scorpion';
 import { AdminAuthResult, AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
+import { LoginPointerTrail } from './login-pointer-trail';
+
+const rainColors = ['#e7b753', '#f4d598', '#fff0b8'];
 
 @Component({
   standalone: true,
   selector: 'wayhunter-login-page',
-  imports: [ReactiveFormsModule, LoginScorpion],
+  imports: [ReactiveFormsModule, LoginPointerTrail],
   template: `
     <main class="login-screen">
           <svg class="luxury-background" viewBox="0 0 1600 1000" preserveAspectRatio="none"
@@ -88,7 +90,17 @@ import { AdminAuthResult, AdminBrowserAuthService } from '../../core/auth/admin-
               <use class="line-reflection" href="#adm01-wire-11" />
             </g>
           </svg>
-      <wh-login-scorpion aria-hidden="true" />
+      <div class="golden-rain" aria-hidden="true">
+        @for (particle of rainParticles; track $index) {
+          <span class="rain-particle"
+            [style.inset-inline-start.%]="particle.position"
+            [style.--particle-size]="particle.size + 'px'"
+            [style.--particle-duration]="particle.duration + 's'"
+            [style.--particle-delay]="particle.delay + 's'"
+            [style.--particle-opacity]="particle.opacity"
+            [style.color]="particle.color"></span>
+        }
+      </div>
       <div class="login-card">
         <div class="welcome-panel" aria-hidden="true">
           <div class="glass">
@@ -168,11 +180,24 @@ import { AdminAuthResult, AdminBrowserAuthService } from '../../core/auth/admin-
           </form>
         </section>
       </div>
+      <wh-login-pointer-trail aria-hidden="true" />
     </main>
   `,
   styleUrls: ['./login.page.scss', './login-background.scss', './login-motion.scss'],
 })
 export class LoginPage {
+  protected readonly rainParticles = Array.from({ length: 28 }, (_, index) => {
+    const duration = 10 + Math.random() * 9;
+    return {
+      position: 2 + 96 * ((index % 14) + Math.random()) / 14,
+      size: 1.5 + Math.random() * 1.7,
+      duration,
+      delay: -duration * Math.random(),
+      opacity: 0.25 + Math.random() * 0.4,
+      color: rainColors[index % rainColors.length],
+    };
+  });
+
   protected readonly auth = inject(AdminBrowserAuthService);
   private readonly router = inject(Router);
   protected readonly submitting = signal(false);
