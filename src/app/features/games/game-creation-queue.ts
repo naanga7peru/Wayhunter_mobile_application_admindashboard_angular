@@ -5,6 +5,11 @@ export interface GameAdminQueueItemDto {
   readonly creatorUserId: string;
   readonly creatorNameSnapshot: string;
   readonly gameTitle: string;
+  readonly description?: string | null;
+  readonly district?: string | null;
+  readonly latitude?: number | null;
+  readonly longitude?: number | null;
+  readonly stages?: readonly { readonly stepNumber: number; readonly textHint: string | null; readonly photoMediaId?: string | null }[];
   readonly isFlaggedForReview?: boolean;
   readonly submittedAtUtc: string;
 }

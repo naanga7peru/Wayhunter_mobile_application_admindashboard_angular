@@ -1,13 +1,13 @@
-<div class="advertisements">
+<div class="advertisements wh-admin-content wh-admin-standard wh-module-advertisements">
 @if (authenticatedWorkspace) {
-  <header class="intro"><h2>Advertisements Management</h2>
+  <header class="intro wh-page-hero"><h2>Advertisements Management</h2>
     <button whButton variant="outline" (click)="refreshInventory.next()" [disabled]="inventory?.()?.kind === 'loading'">Refresh inventory</button>
   </header>
   <wh-card heading="Preview an advertisement image">
     <ng-container [ngTemplateOutlet]="creativePicker" />
     <p role="status">Uploading a file requires a browser upload permission and an available image storage service.</p>
   </wh-card>
-  @if (draftMessage()) { <p role="status">{{ draftMessage() }}</p> }
+
   @if (statusMessage()) { <p role="status">{{ statusMessage() }}</p> }
   <!-- WAYHUNTER_AD_DETAILS_VISIBLE_V1 -->
   <wh-card heading="Advertisement details — Create draft">
@@ -18,7 +18,7 @@
         <strong>advertisements.draft.create</strong> permission. Save Draft is disabled.
       </p>
     }
-    <form class="ad-create-form" #draftForm (submit)="$event.preventDefault(); submitDraft(draftForm)">
+    <form class="ad-create-form" novalidate #draftForm (submit)="$event.preventDefault(); submitDraft(draftForm)">
       <fieldset class="ad-form-grid" [disabled]="savingDraft()">
         <div class="ad-field ad-field-wide">
           <label for="draft-ad-title">Advertisement title <span aria-hidden="true">*</span></label>
@@ -26,10 +26,9 @@
                  required maxlength="200" autocomplete="off">
         </div>
         <div class="ad-field ad-field-wide">
-          <label for="draft-ad-image">Hosted image URL <span aria-hidden="true">*</span></label>
-          <input id="draft-ad-image" name="imageUrl" type="url" placeholder="https://example.com/creative/banner.webp"
-                 required maxlength="2048" inputmode="url" autocomplete="url">
-          <small>The local image picker above previews a file only. It does not upload the image. A hosted URL is required for this draft API until protected image storage is connected.</small>
+          <label for="draft-ad-image">Advertisement image <span aria-hidden="true">*</span></label>
+          <input id="draft-ad-image" name="image" type="file" accept="image/jpeg,image/png" required>
+          <small>The server validates the image and uploads it to the configured Cloudinary storage.</small>
         </div>
         <div class="ad-field ad-field-wide">
           <label for="draft-ad-destination">Destination URL (optional)</label>
@@ -45,17 +44,23 @@
         </div>
         <div class="ad-field">
           <label for="draft-ad-start">Start date and time (UTC) <span aria-hidden="true">*</span></label>
-          <input id="draft-ad-start" name="startAtUtc" type="text" required
+          <input id="draft-ad-start" name="startAtUtc" type="text" required [value]="defaultStartUtc"
                  placeholder="2026-12-03T09:00:00Z" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"
                  title="Use UTC ISO format, for example 2026-12-03T09:00:00Z">
         </div>
         <div class="ad-field">
           <label for="draft-ad-end">End date and time (UTC) <span aria-hidden="true">*</span></label>
-          <input id="draft-ad-end" name="endAtUtc" type="text" required
+          <input id="draft-ad-end" name="endAtUtc" type="text" required [value]="defaultEndUtc"
                  placeholder="2026-12-31T18:00:00Z" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"
                  title="Use UTC ISO format, for example 2026-12-31T18:00:00Z">
         </div>
       </fieldset>
+      @if (draftMessage()) {
+        <p role="status" aria-live="polite" class="ad-draft-permission">
+          {{ draftMessage() }}
+        </p>
+      }
+
       <div class="ad-form-actions">
         <button whButton type="submit" [disabled]="!canCreateDraft() || savingDraft()">
           {{ savingDraft() ? 'Creating draft…' : 'Save advertisement draft' }}
@@ -106,7 +111,7 @@
     }
   </wh-card>
 } @else {
-  <header class="intro">
+  <header class="intro wh-page-hero">
     <div class="badges"><wh-status-badge label="ADM-05 / M7" /><wh-status-badge tone="warning" label="Demo data" /></div>
     <h2>Advertisements Management</h2>
     <p>Manage advertisement inventory, review creative previews, and inspect demo delivery performance.</p>

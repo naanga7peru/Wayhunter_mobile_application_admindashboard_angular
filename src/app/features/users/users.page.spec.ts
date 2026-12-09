@@ -81,6 +81,39 @@ describe('User Management', () => {
 });
 
 describe('Authenticated user directory', () => {
+  it('uses the moderation permission and refreshes a suspended account', async () => {
+    const adminId = 'bce13a60-38f1-45cc-96cb-d70ade55c2c3';
+    const targetId = '8ce13a60-38f1-45cc-96cb-d70ade55c2c3';
+    const session = signal<AdminBrowserSession>({
+      userId: adminId, permissions: ['users.directory.read', 'users.moderation.write'],
+      expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
+    });
+    let status: 1 | 2 = 1;
+    const actions: string[] = [];
+    TestBed.configureTestingModule({ providers: [
+      { provide: ActivatedRoute, useValue: { parent: { routeConfig: { path: 'admin' } } } },
+      { provide: AdminBrowserAuthService, useValue: { session } },
+      { provide: AdminUsersApiService, useValue: {
+        list: () => of({ items: [{ userId: targetId, displayName: 'Test account', status,
+          createdAtUtc: '2026-11-28T00:00:00Z' }], hasNext: false }),
+        changeStatus: (userId: string, action: string) => {
+          actions.push(`${userId}/${action}`);
+          status = 2;
+          return of({ userId, status });
+        },
+      } },
+    ] });
+    const fixture = TestBed.createComponent(UsersPage);
+    const page = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('button[aria-label^="View details"]')!.click();
+    await fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('[aria-label="Account moderation"] button')!.click();
+    await fixture.whenStable();
+    expect(actions).toEqual([`${targetId}/suspend`]);
+    expect(page.querySelector('tbody')?.textContent).toContain('Suspended');
+  });
+
   it('reads successive pages and sends status and exact User ID filters to the API', async () => {
     const userId = '8ce13a60-38f1-45cc-96cb-d70ade55c2c3';
     const session = signal<AdminBrowserSession>({

@@ -1,12 +1,11 @@
-
 {
-  "/api": {
-    "target": "https://localhost:5446",
+  "/api/**": {
+    "target": "https://127.0.0.1:7055",
     "secure": false,
     "changeOrigin": false
   },
   "/health": {
-    "target": "https://localhost:5446",
+    "target": "https://127.0.0.1:7055",
     "secure": false,
     "changeOrigin": false
   }

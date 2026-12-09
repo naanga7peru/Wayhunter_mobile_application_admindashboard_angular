@@ -1,5 +1,5 @@
-<section class="workspace" aria-labelledby="hunter-title">
-  <header class="hero">
+<section class="workspace wh-admin-content wh-admin-standard wh-module-hunter-verification" aria-labelledby="hunter-title">
+  <header class="hero wh-page-hero">
     <div>
       <h2 id="hunter-title">Hunter Verification</h2>
       <p>Review Hunter applications, assess submitted evidence, and record moderation decisions.</p>
@@ -9,7 +9,7 @@
     }
   </header>
 
-  <section aria-labelledby="hunter-workflow-title">
+  <section class="workflow" aria-labelledby="hunter-workflow-title">
     <h3 id="hunter-workflow-title">Workflow overview</h3>
     <ul class="stages" aria-labelledby="hunter-workflow-title">
       @for (stage of stages; track stage) {
@@ -43,13 +43,15 @@
         </form>
       }
       @if (live) {
-        <button type="button" (click)="refreshQueue()" [disabled]="queueState() === 'loading'">Refresh applications</button>
-      }
-      @if (live && queueState() === 'ready') {
-        <div>
-          <label for="hunter-live-query">Place, district or application reference</label>
-          <input id="hunter-live-query" type="search" autocomplete="off"
-                 #queryInput (input)="search(queryInput.value)">
+        <div class="hunter-toolbar">
+          @if (queueState() === 'ready') {
+            <div class="hunter-search">
+              <label for="hunter-live-query">Place, district or application reference</label>
+              <input id="hunter-live-query" type="search" autocomplete="off"
+                     #queryInput (input)="search(queryInput.value)">
+            </div>
+          }
+          <button type="button" (click)="refreshQueue()" [disabled]="queueState() === 'loading'">Refresh applications</button>
         </div>
       }
       <p class="wh-hunter-summary" aria-live="polite">Showing {{ visible().length }} of {{ filtered().length }} applications on this page</p>
@@ -73,8 +75,15 @@
                 <td>{{ row.submittedAtUtc ? (row.submittedAtUtc | date:'dd MMM yyyy':'UTC') : 'Unavailable' }}</td>
                 <td><span class="wh-hunter-status">{{ statuses[row.status] ?? 'Unknown' }}</span></td>
                 <td>{{ row.district }}</td>
-                <td><button class="record-action" type="button" (click)="selectedId.set(row.submissionId)" [attr.aria-label]="'View application ' + row.submissionId"
-                            [attr.aria-pressed]="selectedId() === row.submissionId">View application</button></td>
+                <td><button class="record-action" type="button" (click)="selectApplication(row.submissionId)" [attr.aria-label]="'View application ' + row.submissionId"
+                            [attr.aria-pressed]="selectedId() === row.submissionId">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="2.5" />
+                  </svg>
+                  <span>View application</span>
+                </button></td>
               </tr>
             }
           </tbody>
@@ -98,13 +107,60 @@
       <div class="detail">
         <h4>Applicant overview</h4>
         @if (selected(); as application) {
-          <dl>
+          <dl class="application-facts">
             <dt>Application reference</dt><dd>{{ application.submissionId }}</dd>
             <dt>Place</dt><dd>{{ application.placeName }}</dd>
             <dt>District</dt><dd>{{ application.district }}</dd>
+            <dt>Applicant</dt><dd>{{ application.userNameSnapshot || 'Unavailable' }}</dd>
+            <dt>Description</dt><dd>{{ application.description || 'No description provided' }}</dd>
+            <dt>Coordinates</dt><dd>{{ application.latitude }}, {{ application.longitude }}</dd>
+            <dt>GPS accuracy</dt><dd>{{ application.gpsAccuracyMeters !== null ? application.gpsAccuracyMeters + ' m' : 'Unavailable' }}</dd>
+            <dt>Location captured</dt><dd>{{ application.locationCapturedAtUtc ? (application.locationCapturedAtUtc | date:'medium') : 'Unavailable' }}</dd>
+            <dt>Evidence</dt><dd>{{ application.hasVerifiedEvidence ? 'Private evidence attached' : 'Verified video unavailable' }}</dd>
             <dt>Submitted</dt><dd>{{ application.submittedAtUtc | date:'medium':'UTC' }} UTC</dd>
             <dt>Status</dt><dd>{{ statuses[application.status] ?? 'Unknown' }}</dd>
           </dl>
+          <div class="evidence-review" aria-live="polite">
+            <h4>Verified private evidence</h4>
+            @if (evidenceState() === 'loading') { <p>Loading private evidence…</p> }
+            @if (evidenceState() === 'missing') { <p>No verified evidence is available for this submission.</p> }
+            @if (evidenceState() === 'unauthorized') { <p>Evidence access requires an active scoped Admin grant.</p> }
+            @if (evidenceState() === 'error') { <p>Evidence is attached, but private retrieval failed. Try selecting this submission again.</p> }
+            @if (evidenceState() === 'ready') {
+              <div class="evidence-grid">
+                @if (photoState() !== 'missing') {
+                <section class="evidence-item" aria-label="Verified photo">
+                  <h5>Live photo</h5>
+                  <div class="evidence-frame">
+                    @if (photoState() === 'loading') { <p>Loading photo@if (photoProgress() !== null) { ({{ photoProgress() }}%) }…</p> }
+                    @if (photoState() === 'error') { <p>Private photo retrieval failed.</p> }
+                    @if (photoState() === 'unauthorized') { <p>Photo access denied.</p> }
+                    @if (photoState() === 'missing') { <p>Optional photo not provided.</p> }
+                    @if (photoUrl()) { <img class="evidence-photo" [src]="photoUrl()" alt="Verified Hunter place photo" /> }
+                  </div>
+                  @for (item of evidenceMeta(); track item.type) {
+                    @if (item.type === 'photo') { <p class="evidence-time">Captured {{ item.capturedAtUtc | date:'medium' }}<br>Verified {{ item.providerVerifiedAtUtc | date:'medium' }}</p> }
+                  }
+                </section>
+                }
+                <section class="evidence-item" aria-label="Verified 360-degree video">
+                  <h5>360° video</h5>
+                  <div class="evidence-frame">
+                    @if (videoState() === 'loading') { <p>Loading video…</p> }
+                    @if (videoState() === 'error') { <p>Private video retrieval failed.</p> }
+                    @if (videoState() === 'unauthorized') { <p>Video access denied.</p> }
+                    @if (videoState() === 'missing') { <p>No verified video is available.</p> }
+                    @if (videoUrl()) { <video class="evidence-video" [src]="videoUrl()" controls preload="metadata"
+                      (loadedmetadata)="videoReady(application.submissionId)" (error)="videoFailed(application.submissionId)"
+                      aria-label="Verified Hunter place 360-degree video"></video> }
+                  </div>
+                  @for (item of evidenceMeta(); track item.type) {
+                    @if (item.type === 'video') { <p class="evidence-time">Captured {{ item.capturedAtUtc | date:'medium' }}<br>Verified {{ item.providerVerifiedAtUtc | date:'medium' }}</p> }
+                  }
+                </section>
+              </div>
+            }
+          </div>
         } @else {
           <p>Applicant identity and submission details are unavailable.</p>
         }
@@ -128,7 +184,25 @@
         </div>
       </div>
       } @else {
-        <p class="muted">Evidence, review history, and decisions require separate access.</p>
+        @if (selected(); as application) {
+          <div class="detail">
+            <h4>Review decision</h4>
+            <p>A verified live video is required. A place photo is optional.</p>
+            <label for="hunter-review-reason">Admin note / rejection reason</label>
+            <textarea id="hunter-review-reason" #reviewReason rows="3" maxlength="2000"
+              placeholder="Add context for this decision. A reason is required to reject."></textarea>
+            <p class="queue-state" role="status">{{ decisionMessage() }}</p>
+            @if (!application.canApprove && !application.canReject) {
+              <p class="queue-state">Review actions are not assigned to this submission.</p>
+            }
+            <div class="actions" role="group" aria-label="Admin review decision">
+              <button type="button" [disabled]="decisionBusy() || !application.canApprove" (click)="decide('approve', reviewReason.value)">Approve submission</button>
+              <button type="button" [disabled]="decisionBusy() || !application.canReject" (click)="decide('reject', reviewReason.value)">Reject submission</button>
+            </div>
+          </div>
+        } @else {
+          <p class="muted">Select a pending place submission to inspect details and record an Admin decision.</p>
+        }
       }
     </section>
   </div>

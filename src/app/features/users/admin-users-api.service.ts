@@ -30,4 +30,9 @@ export class AdminUsersApiService {
     if (status) query.set('status', status);
     return this.api.getBrowserAdminRead<AdminUserPage>(`/api/admin/users?${query}`, 'users.directory.read');
   }
+
+  changeStatus(userId: string, action: 'suspend' | 'reactivate') {
+    return this.api.postBrowserAdminWrite<{ userId: string; status: 1 | 2 }>(
+      `/api/admin/users/${userId}/${action}`, {}, 'users.moderation.write');
+  }
 }

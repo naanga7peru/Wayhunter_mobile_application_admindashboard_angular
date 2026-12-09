@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEvent } from '@angular/common/http';
 import { inject, Injectable, InjectionToken, Injector } from '@angular/core';
 import { catchError, defer, Observable, throwError, timeout } from 'rxjs';
 import { AdminBrowserAuthService } from '../auth/admin-browser-auth.service';
@@ -59,11 +59,44 @@ export class ApiClientService {
 
   getBrowserAdminRead<T>(path: `/api/admin/${string}`, permission: string): Observable<T> {
     return defer(() => {
-      const session = this.injector.get(AdminBrowserAuthService).session();
+      const auth = this.injector.get(AdminBrowserAuthService);
+      const session = auth.session();
       if (!session?.permissions.includes(permission) || Date.parse(session.expiresAtUtc) <= Date.now()) {
         throw new AdminReadBlockedError();
       }
       return this.http.get<T>(path, { withCredentials: true }).pipe(
+        timeout(10_000),
+        catchError(error => throwError(() => normalizeApiError(error))),
+      );
+    });
+  }
+
+  getBrowserAdminBlob(path: `/api/admin/${string}`, permission: string): Observable<Blob> {
+    return defer(() => {
+      const session = this.injector.get(AdminBrowserAuthService).session();
+      if (!session?.permissions.includes(permission) || Date.parse(session.expiresAtUtc) <= Date.now()) {
+        throw new AdminReadBlockedError();
+      }
+      return this.http.get(path, { withCredentials: true, responseType: 'blob' }).pipe(timeout(30_000));
+    });
+  }
+
+  getBrowserAdminBlobEvents(path: `/api/admin/${string}`, permission: string): Observable<HttpEvent<Blob>> {
+    return defer(() => {
+      const session = this.injector.get(AdminBrowserAuthService).session();
+      if (!session?.permissions.includes(permission) || Date.parse(session.expiresAtUtc) <= Date.now()) {
+        throw new AdminReadBlockedError();
+      }
+      return this.http.get(path, { withCredentials: true, responseType: 'blob', observe: 'events', reportProgress: true })
+        .pipe(timeout(30_000));
+    });
+  }
+
+  postBrowserAdminWrite<T>(path: `/api/admin/${string}`, body: object,
+    permission: string): Observable<T> {
+    return defer(() => {
+      const auth = this.injector.get(AdminBrowserAuthService);
+      return auth.postBrowserAdminWrite<T>(path, body, permission).pipe(
         timeout(10_000),
         catchError(error => throwError(() => normalizeApiError(error))),
       );

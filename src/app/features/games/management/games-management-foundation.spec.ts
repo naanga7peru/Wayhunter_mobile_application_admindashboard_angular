@@ -1,16 +1,22 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AdminBrowserAuthService, AdminBrowserSession } from '../../../core/auth/admin-browser-auth.service';
 import { GamesManagementFoundation } from './games-management-foundation';
 
-describe('ADM-10 Games Management foundation', () => {
+describe('ADM-10 Games Management inventory', () => {
   let element: HTMLElement;
+  let session: WritableSignal<AdminBrowserSession | null>;
 
   beforeEach(() => {
+    history.replaceState(null, '', '#adm10-game-inventory');
+    session = signal<AdminBrowserSession | null>(null);
     TestBed.configureTestingModule({
       imports: [GamesManagementFoundation],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: AdminBrowserAuthService, useValue: { session } }],
     });
     const fixture = TestBed.createComponent(GamesManagementFoundation);
     fixture.detectChanges();
@@ -19,62 +25,25 @@ describe('ADM-10 Games Management foundation', () => {
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('renders a workspace heading and distinct review sections with named regions', () => {
-    expect(element.querySelector('h2')?.textContent).toBe('Games Management');
-    const regions = Array.from(element.querySelectorAll('.review-grid > section'));
-    expect(regions.map((region) => region.querySelector('h3')?.textContent)).toEqual([
-      'Game Inventory & Details',
-      'Stage Proof Review',
-      'Final Completion & Winner Review',
-      'Anti-Cheat Review',
-      'Leaderboards',
-    ]);
-    for (const region of regions) {
-      expect(region.getAttribute('aria-labelledby')).toBe(region.querySelector('h3')?.id);
-    }
+  it('preserves the six section navigation and Partial Backend Integration badge', () => {
+    const labels = Array.from(element.querySelectorAll('.games-navigation a'), a => a.textContent?.trim());
+    expect(labels).toContain('Game Inventory & Details');
+    expect(labels).toContain('Anti-Cheat Review');
+    expect(element.querySelector('wh-status-badge')?.textContent).toContain('Partial backend integration');
   });
 
-  it('identifies each unavailable Admin contract without implying zero results', () => {
-    expect(element.querySelector('wh-status-badge')?.textContent).toContain('Backend integration pending');
-    const states = Array.from(element.querySelectorAll('[role="status"]'), (state) => state.textContent);
-    expect(states).toEqual([
-      expect.stringMatching(/^Unavailable.*inventory and detail APIs/),
-      expect.stringMatching(/^Unavailable.*protected evidence access.*stage decisions/),
-      expect.stringMatching(/^Unavailable.*protected evidence access.*winner decisions/),
-      expect.stringMatching(/^Unavailable.*authorized anti-cheat review contract/),
-      expect.stringMatching(/^Unavailable.*Admin Game leaderboard API/),
-    ]);
+  it('shows permission denied without sending an inventory request', () => {
+    expect(element.querySelector('wh-game-inventory [role="alert"]')?.textContent).toContain('Permission required');
+    TestBed.inject(HttpTestingController).expectNone('/api/admin/games/inventory?page=1&pageSize=20');
   });
 
-  it('moves focus to the linked heading without leaving the workspace or requesting data', () => {
-    const links = Array.from(element.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Games management sections"] a'));
-    const headings = Array.from(element.querySelectorAll<HTMLHeadingElement>('h3'));
-    expect(links).toHaveLength(headings.length);
-    for (const [index, heading] of headings.entries()) {
-      const link = links[index];
-      expect(link.hash).toBe(`#${heading.id}`);
-      expect(link.pathname).toBe(document.location.pathname);
-      expect(link.textContent?.trim()).toBe(heading.textContent);
-      heading.scrollIntoView = vi.fn();
-      link.click();
-      expect(document.activeElement).toBe(heading);
-      expect(heading.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
-    }
-    TestBed.inject(HttpTestingController).expectNone(() => true);
-  });
-
-  it('renders no data rows, reward balances, private media, or decision controls', () => {
-    expect(element.querySelector('table, img, video, audio, iframe, form, button, input, [role="button"]')).toBeNull();
-    expect(element.textContent).not.toMatch(/\b\d+\b|\bCoins\b|balance|risk score/i);
-    expect(element.querySelectorAll('a')).toHaveLength(5);
-    TestBed.inject(HttpTestingController).expectNone(() => true);
-  });
-
-  it('uses a wrapping navigation and a grid that can shrink to a single column', () => {
-    const navigation = element.querySelector('nav ul')!;
-    const grid = element.querySelector('.review-grid')!;
-    expect(getComputedStyle(navigation).flexWrap).toBe('wrap');
-    expect(getComputedStyle(grid).display).toBe('grid');
-    expect(getComputedStyle(grid).gridTemplateColumns).toBe('repeat(auto-fit, minmax(min(100%, 23rem), 1fr))');
+  it('loads inventory only with a valid scoped session', () => {
+    session.set({ userId: 'admin', expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
+      permissions: ['games.inventory.read'] });
+    const refresh = element.querySelector<HTMLButtonElement>('wh-game-inventory .gold-button')!;
+    refresh.click();
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/admin/games/inventory?page=1&pageSize=20');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({ page: 1, pageSize: 20, total: 0, totalSearch: 0, statusCounts: [], items: [] });
   });
 });

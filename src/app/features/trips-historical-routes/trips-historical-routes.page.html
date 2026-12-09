@@ -1,5 +1,5 @@
-<section class="workspace" aria-labelledby="trips-title">
-  <header class="hero">
+<section class="workspace wh-admin-content wh-admin-standard wh-module-trips-historical-routes" aria-labelledby="trips-title">
+  <header class="hero wh-page-hero">
     <div>
       <h2 id="trips-title">Trips &amp; Historical Routes</h2>
       <p>Review trip activity, completed routes, and safety-session summaries.</p>
@@ -10,8 +10,10 @@
   <section aria-labelledby="trips-overview-title">
     <h3 id="trips-overview-title">Trip overview</h3>
     <ul class="stages" role="list" aria-labelledby="trips-overview-title">
-      @for (status of tripStatuses; track status) {
-        <li class="card">{{ status }}</li>
+      @for (status of tripStatuses; track status.value) {
+        <li class="card"><button type="button" [disabled]="!live"
+          [attr.aria-pressed]="this.status() === status.value"
+          (click)="filterStatus(status.value)">{{ status.label }}</button></li>
       }
     </ul>
   </section>
@@ -24,7 +26,7 @@
           <label for="admin-trip-reference">Exact trip reference</label>
           <input #reference id="admin-trip-reference" type="search" maxlength="36" autocomplete="off">
           <button type="submit">Search</button>
-          <button type="button" (click)="findTrip(''); reference.value = ''">Show all granted trips</button>
+          <button type="button" (click)="findTrip(''); filterStatus(''); reference.value = ''">Show all granted trips</button>
           <button type="button" (click)="goTo(page())">Refresh</button>
         </form>
         @if (invalidTrip()) { <p role="alert">Enter a valid trip ID.</p> }
@@ -51,7 +53,7 @@
       @for (trip of state.data.items; track trip.tripId) {
         <tr [class.trip-row-selected]="selected() === trip.tripId">
           <td><code class="record-id" [title]="trip.tripId"><span aria-hidden="true">{{ trip.tripId.slice(0, 8) }}&#8230;</span><span class="visually-hidden">{{ trip.tripId }}</span></code></td>
-          <td><span class="trip-status">{{ draftStatuses[trip.draftStatus] }}</span></td>
+          <td><span class="trip-status">{{ trip.sessionStatus === null ? draftStatuses[trip.draftStatus] : sessionStatuses[trip.sessionStatus] }}</span></td>
           <td>{{ trip.startDate || '?' }}</td>
           <td>{{ trip.endDate || '?' }}</td>
           <td>{{ trip.plannedStopCount ?? '?' }}</td>
@@ -117,13 +119,15 @@
       <h3 id="trips-details-title">Trip details</h3>
       @let details = result();
       @if (selected() && details.kind === 'ready' && details.data.items[0]; as trip) {
-        <dl class="detail"><dt>Trip reference</dt><dd>{{ trip.tripId }}</dd>
-          <dt>Trip status</dt><dd>{{ draftStatuses[trip.draftStatus] }}</dd>
+        <dl class="detail trip-detail-record">
+          <dt>Trip reference</dt><dd><code>{{ trip.tripId }}</code></dd>
+          <dt>Trip plan status</dt><dd><span class="trip-status">{{ draftStatuses[trip.draftStatus] }}</span></dd>
+          <dt>Live session</dt><dd><span class="trip-status">{{ trip.sessionStatus === null ? 'Not started' : sessionStatuses[trip.sessionStatus] }}</span></dd>
           @if (trip.startDate && trip.endDate) {
-            <dt>Planned dates</dt><dd>{{ trip.startDate }} to {{ trip.endDate }}</dd>
+            <dt>Planned dates</dt><dd><time [attr.datetime]="trip.startDate">{{ trip.startDate | date:'mediumDate' }}</time> to <time [attr.datetime]="trip.endDate">{{ trip.endDate | date:'mediumDate' }}</time></dd>
           }
           @if (trip.plannedStopCount !== undefined) {
-            <dt>Planned stops</dt><dd>{{ trip.plannedStopCount }}</dd>
+            <dt>Planned stops</dt><dd>{{ trip.plannedStopCount }} {{ trip.plannedStopCount === 1 ? 'stop' : 'stops' }}</dd>
           }
         </dl>
       } @else if (selected() && details.kind === 'unavailable') {

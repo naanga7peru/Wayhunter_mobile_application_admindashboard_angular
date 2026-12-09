@@ -21,9 +21,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: .5rem 1rem;
-  min-height: 63px;
+  min-height: 60px;
   padding: .65rem clamp(.75rem, 2.6vw, 2rem);
-  background: var(--pearl-white);
+  background: var(--card-canvas);
   border-bottom: 1px solid var(--line);
   font-size: .875rem;
 }

@@ -26,13 +26,13 @@ function decodeHazardList(value: unknown) {
 // An exact-resource detail request returns the full AdminHazardDto.
 function decodeHazardDetail(value: unknown) {
   const list = decodeHazardList(value);
-  const { reporterUserId, latitude, longitude, description } = adminRecord(value);
+  const { reporterUserId, latitude, longitude, description, canModerate } = adminRecord(value);
   if (typeof reporterUserId !== 'string' || !reporterUserId.trim() ||
       !isCoordinate(latitude, 90) || !isCoordinate(longitude, 180) ||
-      (description !== null && typeof description !== 'string')) {
+      (description !== null && typeof description !== 'string') || typeof canModerate !== 'boolean') {
     throw new TypeError('Invalid hazard detail.');
   }
-  return { ...list, reporterUserId, latitude, longitude, description };
+  return { ...list, reporterUserId, latitude, longitude, description, canModerate };
 }
 
 function isCoordinate(value: unknown, limit: number): value is number | null {
@@ -63,5 +63,10 @@ export class AdminHazardCatalogApi {
         return hazard;
       }),
     );
+  }
+
+  photo(hazardId: string) {
+    if (!isApiGuid(hazardId)) return throwError(() => new TypeError('Invalid hazard ID.'));
+    return this.api.getBrowserAdminBlob(`${route}/${hazardId}/photo`, this.permission);
   }
 }

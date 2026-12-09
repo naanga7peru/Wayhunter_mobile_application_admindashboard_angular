@@ -1,6 +1,6 @@
-<div class="reports">
+<div class="reports wh-admin-content wh-admin-standard wh-module-reports-analytics">
 @if (authenticatedWorkspace) {
-  <header class="intro"><h2>Reports &amp; Analytics</h2></header>
+  <header class="intro wh-page-hero"><h2>Reports &amp; Analytics</h2></header>
   <p class="live-report-intro">Live reporting uses currently authorized module snapshots. Full cross-module historical analytics require a separate audited reporting API.</p>
   <wayhunter-admin-real-data-overview />
   <wh-card heading="Coins operations">
@@ -29,7 +29,7 @@
     }
   </wh-card>
 } @else {
-  <header class="intro">
+  <header class="intro wh-page-hero">
     <div class="badges">
       <wh-status-badge tone="info" label="ADM-15 / M7" />
       <wh-status-badge tone="warning" label="Demo Data" />

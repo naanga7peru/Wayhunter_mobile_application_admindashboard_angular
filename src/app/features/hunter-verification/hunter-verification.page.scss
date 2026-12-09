@@ -97,7 +97,7 @@ label {
   font-weight: 600;
 }
 
-input, select, button {
+input, select, textarea, button {
   min-height: 2.5rem;
   padding: .45rem .65rem;
   border: 1px solid var(--line);
@@ -105,9 +105,11 @@ input, select, button {
   font: inherit;
 }
 
-input, select {
+input, select, textarea {
   width: 100%;
 }
+
+textarea { resize: vertical; }
 
 input:disabled, select:disabled, button:disabled {
   background: var(--neutral-bg);
@@ -154,6 +156,27 @@ td {
   padding-block-start: .75rem;
   border-block-start: 1px solid var(--line);
 }
+
+.workflow h3 { margin-bottom: .5rem; }
+.stages { margin-top: 0; gap: .6rem; }
+.stages li { padding: .7rem .9rem; }
+.hunter-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.hunter-search { flex: 1 1 18rem; min-width: 0; }
+.hunter-toolbar button { flex: 0 0 auto; }
+.application-facts { margin: .4rem 0 0; }
+.application-facts dt { color: var(--text-secondary); font-weight: 650; }
+.application-facts dd { color: var(--text-primary); }
+.evidence-review { margin-top: .85rem; padding: 1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-control); background: var(--page-canvas); }
+.evidence-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin-top: .75rem; }
+.evidence-grid:has(> .evidence-item:only-child) { grid-template-columns: minmax(0, 1fr); }
+.evidence-item { min-width: 0; padding: .75rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-control); background: var(--card-canvas); }
+.evidence-item h5 { margin: 0 0 .55rem; color: var(--brand-navy); font-size: .875rem; }
+.evidence-frame { display: grid; place-items: center; min-width: 0; aspect-ratio: 16 / 10; overflow: hidden; background: #f1f5f9; border-radius: .5rem; }
+.evidence-frame p { padding: .75rem; text-align: center; }
+.evidence-photo, .evidence-video { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; }
+.evidence-time { margin-top: .55rem; color: var(--text-secondary); font-size: .78rem; line-height: 1.4; }
+.detail textarea { min-height: 5rem; }
+@media (max-width: 50rem) { .evidence-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .actions {
   margin-top: .75rem;

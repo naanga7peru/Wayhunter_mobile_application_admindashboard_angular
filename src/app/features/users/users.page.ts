@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, Injector, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { map, of, switchMap } from 'rxjs';
+import { firstValueFrom, map, of, switchMap } from 'rxjs';
 import { AdminBrowserAuthService } from '../../core/auth/admin-browser-auth.service';
 import { adminReadState } from '../../core/http/admin-read-state';
 import { isApiGuid } from '../../core/http/is-api-guid';
@@ -39,6 +39,10 @@ export class UsersPage {
   protected readonly query = signal<AdminUserQuery>({ page: 1, userId: '', status: '' });
   protected readonly selectedId = signal<string | null>(null);
   protected readonly invalidId = signal(false);
+  protected readonly moderating = signal(false);
+  protected readonly moderationError = signal('');
+  protected readonly canModerate = computed(() =>
+    this.auth?.session()?.permissions.includes('users.moderation.write') === true);
   private readonly request = computed(() => {
     const actor = this.directoryActor();
     return actor ? { actor, query: this.query() } : null;
@@ -92,5 +96,21 @@ export class UsersPage {
   protected goTo(page: number): void {
     this.selectedId.set(null);
     this.query.update(query => ({ ...query, page }));
+  }
+
+  protected async moderate(account: AdminUserEntry, action: 'suspend' | 'reactivate'): Promise<void> {
+    if (!this.canModerate() || this.moderating() || account.userId === this.auth?.session()?.userId ||
+        account.status !== (action === 'suspend' ? 1 : 2)) return;
+    this.moderating.set(true);
+    this.moderationError.set('');
+    try {
+      await firstValueFrom(this.injector.get(AdminUsersApiService).changeStatus(account.userId, action));
+      this.selectedId.set(null);
+      this.query.update(query => ({ ...query }));
+    } catch {
+      this.moderationError.set('Account action failed. Refresh and try again.');
+    } finally {
+      this.moderating.set(false);
+    }
   }
 }

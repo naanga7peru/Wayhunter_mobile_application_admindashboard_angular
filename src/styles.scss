@@ -1,3 +1,4 @@
+@use 'styles/wayhunter-admin-design';
 @use './app/shared/theme/tokens';
 @use './app/shared/theme/admin-module' as admin-module;
 
@@ -575,14 +576,16 @@ button:disabled { cursor: not-allowed; }
   font-size: .8125rem;
 }
 .admin-shell .page-content .record-table button.record-action:not(:disabled) {
-  background: var(--surface-secondary);
-  border-color: var(--control-border);
-  color: var(--ink);
-  min-height: 36px;
-  padding: .35rem .65rem;
+  background: var(--brand-navy);
+  border-color: var(--brand-navy);
+  color: #fff;
+  min-height: 38px;
+  padding: .5rem .95rem;
 }
 .admin-shell .page-content .record-table button.record-action:hover:not(:disabled) {
-  background: var(--surface-ivory);
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
+  color: #fff;
 }
 .admin-shell .page-content .record-table:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .admin-shell .page-content .dashboard wh-card.metric-card:focus-visible {
@@ -722,3 +725,352 @@ button:disabled { cursor: not-allowed; }
   .admin-shell .page-content .metric-card { transition: none; }
 }
 /* WAYHUNTER_MASTER17_POLISH_END */
+
+/* Shared spacing and color layer for every registered Admin module. */
+.admin-shell {
+  --dark-navy: var(--brand-navy);
+  --deep-blue: var(--brand-navy);
+  --royal-blue: var(--brand-blue);
+  --metallic-gold: var(--brand-gold);
+  --champagne-gold: var(--brand-champagne);
+  --workspace-bg: var(--page-canvas);
+  --surface-secondary: var(--page-canvas);
+  --surface-ivory: #fffaf0;
+  --glass: var(--card-canvas);
+  --surface: var(--card-canvas);
+  --wash: #f4f7fb;
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --line: var(--border-subtle);
+  --control-border: #bac7d7;
+  --accent: var(--brand-blue);
+  --accent-hover: var(--brand-navy);
+  --panel-shadow: 0 4px 18px rgb(8 35 73 / 5%);
+  --radius-panel: 12px;
+  --radius-control: 9px;
+}
+.admin-shell .main-area { background: var(--page-canvas); }
+.admin-shell .page-content { max-width: 1480px; padding: clamp(14px, 1.8vw, 26px); }
+.admin-shell .page-content:has(> router-outlet + * :is(.hero h2, .intro h2)) > .page-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.admin-shell .page-content :is(.workspace, .dashboard, .reports) { row-gap: clamp(10px, 1.2vw, 16px); }
+.admin-shell .page-content :is(.hero, .intro) {
+  padding: clamp(14px, 1.7vw, 22px);
+  border: 1px solid var(--border-subtle);
+  border-top: 2px solid var(--brand-gold);
+  background: var(--card-canvas);
+  box-shadow: var(--panel-shadow);
+}
+.admin-shell .page-content :is(.hero, .intro) h2 { font-size: clamp(22px, 2.1vw, 30px); color: var(--brand-navy); }
+.admin-shell .page-content :is(.hero, .intro) p { color: var(--text-secondary); }
+.admin-shell .page-content :is(.card, .panel, .details, .decision, wh-card) {
+  border-color: var(--border-subtle);
+  background-color: var(--card-canvas);
+  box-shadow: var(--panel-shadow);
+}
+.admin-shell .page-content :is(.card, .panel) { padding: clamp(14px, 1.3vw, 20px); }
+.admin-shell .page-content :is(.filters, .toolbar, .record-toolbar, .actions) { flex-wrap: wrap; align-items: end; }
+.admin-shell .page-content :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  border-color: var(--control-border);
+  background: #fff;
+  color: var(--text-primary);
+}
+.admin-shell .page-content :is(button, input, select, textarea) { max-width: 100%; }
+.admin-shell .page-content :is(.table-scroll, .district-table-scroll, .record-table) { border-color: var(--border-subtle); }
+.admin-shell .page-content table th { background: #f2f6fb; color: var(--brand-navy); }
+.admin-shell .page-content table :is(th, td) { padding: .6rem .75rem; border-bottom-color: var(--border-subtle); }
+.admin-shell .page-content :is(.record-status, .wh-hunter-status) { border-radius: 999px; font-weight: 700; }
+.admin-shell .page-content :is(.queue-state, .catalog-state, .directory-state, .report-state, .state-message) { margin-block: .5rem 0; }
+.admin-shell .page-content :is(img, video, canvas, svg) { max-width: 100%; }
+@media (max-width: 64rem) {
+  .admin-shell .page-content { padding: clamp(12px, 2vw, 20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell *, .admin-shell *::before, .admin-shell *::after { scroll-behavior: auto; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Table row actions share a stable, readable target across Admin directories. */
+.admin-shell .page-content table button.record-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  width: max-content;
+  min-width: max-content;
+  max-width: none;
+  min-height: 38px;
+  padding: .5rem .95rem;
+  border: 1px solid var(--brand-navy);
+  border-radius: 9px;
+  background: var(--brand-navy);
+  color: #fff;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: middle;
+  overflow: visible;
+}
+.admin-shell .page-content table button.record-action svg { display: block; flex: none; }
+.admin-shell .page-content table button.record-action span { white-space: nowrap; }
+.admin-shell .page-content table button.record-action:hover:not(:disabled) {
+  border-color: var(--brand-blue);
+  background: var(--brand-blue);
+  color: #fff;
+  box-shadow: 0 4px 12px rgb(8 35 73 / 17%);
+}
+.admin-shell .page-content table button.record-action:focus-visible {
+  outline: 3px solid var(--brand-gold);
+  outline-offset: 2px;
+}
+.admin-shell .page-content table button.record-action:disabled {
+  border-color: #64748b;
+  background: #64748b;
+  color: #fff;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll table { min-width: 930px; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(1) { width: 26%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(2) { width: 17%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(3) { width: 14%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(4) { width: 11%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(5) { width: 12%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll :is(th, td):nth-child(6) { width: 20%; }
+.admin-shell .page-content wayhunter-hunter-verification-page .table-scroll button.record-action { padding: .5rem 1rem; min-height: 38px; }
+@media (prefers-reduced-motion: no-preference) {
+  .admin-shell .page-content table button.record-action { transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+}
+
+
+/* WAYHUNTER_GLOBAL_CONTROL_LAYOUT_V1_BEGIN */
+
+/* Consistent control sizing across Admin modules. */
+
+.admin-shell .page-content {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.admin-shell .page-content :is(
+  button, input, select, textarea
+) {
+  box-sizing: border-box;
+}
+
+/* Keep button labels inside their boundaries. */
+
+.admin-shell .page-content button {
+  max-width: 100%;
+  min-height: 40px;
+  height: auto;
+  line-height: 1.35;
+  text-align: center;
+  word-break: normal;
+  overflow-wrap: normal;
+  white-space: normal;
+  text-wrap: wrap;
+  flex-shrink: 0;
+}
+
+/* Prevent nested button labels from breaking mid-word. */
+
+.admin-shell .page-content button :is(span, strong, small) {
+  word-break: normal;
+  overflow-wrap: normal;
+  line-height: inherit;
+}
+
+.admin-shell .page-content button :is(svg, img) {
+  flex-shrink: 0;
+}
+
+/* Regular action buttons. Preserve icon-only controls. */
+
+.admin-shell .page-content button:not(
+  .title-button,
+  .record-action,
+  [aria-label],
+  [role='switch']
+) {
+  min-width: min(100%, max-content);
+  padding-block: .6rem;
+  padding-inline: .9rem;
+}
+
+/* Allow action groups to wrap instead of crushing controls. */
+
+.admin-shell .page-content :is(
+  .actions,
+  .toolbar,
+  .filters,
+  .record-toolbar,
+  .queue-toolbar,
+  .details-title,
+  .decision-actions,
+  .editor-actions,
+  .workspace-header,
+  .card-header,
+  .panel-header,
+  .section-header
+) {
+  flex-wrap: wrap;
+  gap: .75rem;
+  min-width: 0;
+}
+
+.admin-shell .page-content :is(
+  .actions,
+  .toolbar,
+  .decision-actions,
+  .editor-actions,
+  .card-header,
+  .panel-header,
+  .section-header
+) > button {
+  flex: 0 0 auto;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+/* Readable headings and descriptions. */
+
+.admin-shell .page-content :is(
+  h1, h2, h3, h4, h5, p, label
+) {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.admin-shell .page-content :is(
+  h1, h2, h3, h4, h5
+) {
+  line-height: 1.35;
+}
+
+.admin-shell .page-content p {
+  line-height: 1.6;
+}
+
+/* Status badges must expand with their labels. */
+
+.admin-shell .page-content :is(
+  .record-status,
+  .wh-hunter-status,
+  .availability,
+  .state-label,
+  .status-label
+) {
+  box-sizing: border-box;
+  max-width: 100%;
+  height: auto;
+  line-height: 1.4;
+  word-break: normal;
+  overflow-wrap: normal;
+  white-space: normal;
+  text-align: center;
+}
+
+/* Keep long identifiers readable without page overflow. */
+
+.admin-shell .page-content :is(
+  code,
+  dd,
+  td,
+  .creator-id
+) {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* Responsive form controls. */
+
+.admin-shell .page-content :is(
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea
+) {
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.45;
+}
+
+/* Tables scroll locally instead of expanding the page. */
+
+.admin-shell .page-content :is(
+  .table-scroll,
+  .district-table-scroll,
+  .wh-live-table-scroll,
+  .wh-session-directory-scroll
+) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Keep cards within their available grid space. */
+
+.admin-shell .page-content :is(
+  .card,
+  .panel,
+  .details,
+  .decision,
+  wh-card
+) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Responsive Games review and shared review grids. */
+
+.admin-shell .page-content .review-grid {
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  align-items: start;
+}
+
+.admin-shell .page-content .review-grid > * {
+  min-width: 0;
+}
+
+/* Evidence media must stay inside its parent card. */
+
+.admin-shell .page-content :is(
+  .card, .panel, .details, .review-grid
+) :is(img, video) {
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* Smaller screens. */
+
+@media (max-width: 64rem) {
+  .admin-shell .page-content :is(
+    .review-grid, .content-grid
+  ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 36rem) {
+  .admin-shell .page-content :is(
+    .actions,
+    .toolbar,
+    .decision-actions,
+    .editor-actions
+  ) > button {
+    max-width: 100%;
+  }
+}
+
+/* WAYHUNTER_GLOBAL_CONTROL_LAYOUT_V1_END */

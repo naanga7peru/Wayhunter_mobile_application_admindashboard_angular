@@ -58,6 +58,14 @@ export class AdvertisementsPage implements OnInit, OnDestroy {
   private readonly browserAuth = this.authenticatedWorkspace ? inject(AdminBrowserAuthService) : null;
   protected readonly canCreateDraft = computed(() => this.browserAuth?.session()?.permissions.includes(advertisementDraftPermission) === true);
   protected readonly savingDraft = signal(false);
+
+  protected readonly defaultStartUtc =
+    new Date(Date.now() - 60_000)
+      .toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+  protected readonly defaultEndUtc =
+    new Date(Date.now() + 7 * 86_400_000)
+      .toISOString().replace(/\.\d{3}Z$/, 'Z');
   protected readonly draftMessage = signal('');
   protected readonly canChangeStatus = computed(() =>
     this.browserAuth?.session()?.permissions.includes(advertisementStatusPermission) === true);
@@ -113,20 +121,60 @@ export class AdvertisementsPage implements OnInit, OnDestroy {
   protected async submitDraft(form: HTMLFormElement): Promise<void> {
     const actor = this.browserAuth?.session()?.userId;
     if (!actor || !this.canCreateDraft() || this.savingDraft()) return;
+    this.draftMessage.set('');
+
+    if (!form.checkValidity()) {
+      this.draftMessage.set(
+        'Complete all required fields and enter valid UTC dates.'
+      );
+      form.reportValidity();
+      return;
+    }
+
     const fields = new FormData(form);
     const value = (name: string) => String(fields.get(name) ?? '').trim();
+    const image = fields.get('image') as File | null;
     const draft: AdvertisementDraftInput = {
       title: value('title'), imageUrl: value('imageUrl'), destinationUrl: value('destinationUrl') || null,
       startAtUtc: value('startAtUtc'), endAtUtc: value('endAtUtc'), placement: Number(value('placement')),
     };
-    const payload = JSON.stringify(draft);
+    if (!image || image.size === 0) { this.draftMessage.set('Select an advertisement image.'); return; }
+    if (!['image/jpeg', 'image/png'].includes(image.type)) {
+      this.draftMessage.set('Select a JPG or PNG advertisement image.');
+      return;
+    }
+
+    if (image.size > 5 * 1024 * 1024) {
+      this.draftMessage.set('Select an image no larger than 5 MiB.');
+      return;
+    }
+
+    const start = Date.parse(draft.startAtUtc);
+    const end = Date.parse(draft.endAtUtc);
+
+    if (!Number.isFinite(start) ||
+        !Number.isFinite(end) ||
+        end <= start) {
+      this.draftMessage.set('Enter valid dates. End date must be after start date.');
+      return;
+    }
+
+    if (end <= Date.now()) {
+      this.draftMessage.set('End date must be in the future.');
+      return;
+    }
+
+    const payload = JSON.stringify({ ...draft, image: image.name });
     if (this.draftOperation?.subject !== actor || this.draftOperation.payload !== payload) {
       this.draftOperation = { subject: actor, payload, id: crypto.randomUUID() };
     }
     this.savingDraft.set(true);
     this.draftMessage.set('');
     try {
-      await this.browserAuth!.createAdvertisementDraft(draft, this.draftOperation.id, actor);
+      const upload = new FormData();
+      Object.entries(draft).forEach(([key, item]) => upload.append(key, String(item ?? '')));
+      upload.append('image', image, image.name);
+      await this.browserAuth!.createAdvertisementDraftMultipart(upload, this.draftOperation.id, actor);
       if (!hasInitiatingAdminAccess(this.browserAuth?.session(), actor, advertisementDraftPermission)) return;
       this.draftOperation = undefined;
       form.reset();
@@ -138,7 +186,10 @@ export class AdvertisementsPage implements OnInit, OnDestroy {
       this.draftMessage.set(status === 400 ? 'Check the draft fields and UTC dates.'
         : status === 401 || status === 403 ? 'You no longer have access to create drafts.'
         : status === 409 ? 'This draft submission conflicts with an earlier request.'
-        : 'Draft creation could not be confirmed. Retry with the same details.');
+        : status === 413 ? 'The advertisement image is too large.'
+        : status === 503 ? 'Advertisement image storage is unavailable.'
+        : status === 500 ? 'Backend error while saving the advertisement.'
+        : 'Draft creation could not be confirmed. HTTP status: ' + status + '. Check inventory before retrying.');
     } finally {
       this.savingDraft.set(false);
     }

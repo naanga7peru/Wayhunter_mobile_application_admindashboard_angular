@@ -1,0 +1,864 @@
+/* ==================================================
+   WAYHUNTER ADMIN DESIGN SYSTEM
+   Content only - sidebar and navigation excluded
+   ================================================== */
+
+.wh-admin-content {
+  --wh-navy: #081e3c;
+  --wh-blue: #10538d;
+  --wh-gold: #d4af37;
+  --wh-gold-light: #fff3d5;
+  --wh-white: #ffffff;
+  --wh-bg: #f3f6fb;
+  --wh-ink: #102b4e;
+  --wh-muted: #64748b;
+  --wh-line: #dce5ef;
+  --wh-radius: 17px;
+
+  display: grid;
+  gap: 1.4rem;
+  min-width: 0;
+  color: var(--wh-ink);
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+}
+
+/* Page heading */
+
+.wh-admin-content .wh-page-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  padding: clamp(1.3rem, 3vw, 2.4rem);
+  border: 1px solid var(--wh-gold);
+  border-radius: var(--wh-radius);
+  color: #ffffff;
+  background: linear-gradient(
+    125deg,
+    #081e3c,
+    #10538d
+  );
+}
+
+.wh-admin-content .wh-page-hero h1,
+.wh-admin-content .wh-page-hero h2 {
+  margin: .5rem 0;
+  color: #ffffff;
+  font-size: clamp(1.65rem, 3vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+
+.wh-admin-content .wh-page-hero p {
+  margin: 0;
+  color: #d4e5f8;
+  line-height: 1.6;
+}
+
+.wh-admin-content .wh-eyebrow {
+  font-size: .72rem;
+  font-weight: 800;
+  color: #f1d080;
+  letter-spacing: .12em;
+}
+
+/* Responsive statistics grid */
+
+.wh-admin-content .wh-kpi-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(
+      auto-fit,
+      minmax(min(100%, 12rem), 1fr)
+    );
+  gap: 1rem;
+}
+
+.wh-admin-content .wh-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .65rem;
+  min-width: 0;
+  padding: 1.3rem;
+  background: var(--wh-white);
+  border: 1px solid var(--wh-line);
+  border-top: 2px solid var(--wh-gold);
+  border-radius: var(--wh-radius);
+  box-shadow: 0 5px 16px #0a2d5410;
+  transition:
+    transform .18s ease,
+    border-color .18s ease,
+    box-shadow .18s ease;
+}
+
+.wh-admin-content .wh-kpi:hover {
+  border-color: var(--wh-gold);
+  transform: translateY(-3px);
+  box-shadow: 0 9px 20px #0a2d5418;
+}
+
+.wh-admin-content .wh-kpi-primary {
+  background: linear-gradient(
+    135deg,
+    #081e3c,
+    #10538d
+  );
+  color: #ffffff;
+}
+
+.wh-admin-content .wh-kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--wh-gold-light);
+  color: #997019;
+  border-radius: 12px;
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+.wh-admin-content .wh-kpi-value {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-admin-content .wh-kpi-label {
+  font-size: .86rem;
+  font-weight: 650;
+}
+
+.wh-admin-content .wh-muted {
+  color: var(--wh-muted);
+  font-size: .82rem;
+  line-height: 1.5;
+}
+
+.wh-admin-content .wh-kpi-primary .wh-muted {
+  color: #d4e5f8;
+}
+
+/* Main content panels */
+
+.wh-admin-content .wh-panel-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(
+      auto-fit,
+      minmax(min(100%, 24rem), 1fr)
+    );
+  gap: 1.2rem;
+}
+
+.wh-admin-content .wh-panel {
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.4rem);
+  background: var(--wh-white);
+  border: 1px solid var(--wh-line);
+  border-radius: var(--wh-radius);
+  box-shadow: 0 5px 16px #0a2d540c;
+}
+
+.wh-admin-content .wh-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .8rem;
+  margin-bottom: 1rem;
+}
+
+.wh-admin-content .wh-panel-heading h2,
+.wh-admin-content .wh-panel-heading h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--wh-ink);
+}
+
+/* Buttons */
+
+.wh-admin-content .wh-primary-button,
+.wh-admin-content .wh-outline-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .5rem;
+  min-height: 42px;
+  padding: .7rem 1.1rem;
+  border-radius: 11px;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform .15s ease,
+    background-color .15s ease,
+    border-color .15s ease;
+}
+
+.wh-admin-content .wh-primary-button {
+  background: linear-gradient(
+    120deg,
+    #081e3c,
+    #10538d
+  );
+  color: #ffffff;
+  border: 1px solid var(--wh-gold);
+}
+
+.wh-admin-content .wh-outline-button {
+  color: var(--wh-blue);
+  background: #ffffff;
+  border: 1px solid #b8cee6;
+}
+
+.wh-admin-content .wh-primary-button:not(:disabled):active,
+.wh-admin-content .wh-outline-button:not(:disabled):active {
+  transform: scale(.97);
+}
+
+.wh-admin-content .wh-primary-button:disabled,
+.wh-admin-content .wh-outline-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* Search and filter controls */
+
+.wh-admin-content .wh-toolbar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .8rem;
+  margin-bottom: 1rem;
+}
+
+.wh-admin-content .wh-field {
+  display: grid;
+  gap: .4rem;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.wh-admin-content .wh-field label {
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.wh-admin-content .wh-input {
+  width: 100%;
+  min-height: 44px;
+  padding: .7rem .9rem;
+  border: 1px solid #cad9e9;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--wh-ink);
+  font: inherit;
+}
+
+.wh-admin-content .wh-input:focus {
+  outline: 2px solid #10538d45;
+  border-color: var(--wh-blue);
+}
+
+/* Professional tables */
+
+.wh-admin-content .wh-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--wh-line);
+  border-radius: 13px;
+}
+
+.wh-admin-content .wh-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .85rem;
+}
+
+.wh-admin-content .wh-table th,
+.wh-admin-content .wh-table td {
+  padding: .9rem 1rem;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid #e5edf5;
+  overflow-wrap: anywhere;
+}
+
+.wh-admin-content .wh-table thead {
+  background: #edf3fa;
+}
+
+.wh-admin-content .wh-table thead th {
+  color: #173d67;
+  font-weight: 800;
+}
+
+.wh-admin-content .wh-table tbody tr:hover {
+  background: #f5f8fc;
+}
+
+.wh-admin-content .wh-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Status labels */
+
+.wh-admin-content .wh-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: .35rem .75rem;
+  border-radius: 30px;
+  font-size: .75rem;
+  font-weight: 750;
+}
+
+.wh-admin-content .wh-status-success {
+  background: #e5f5ec;
+  color: #176645;
+}
+
+.wh-admin-content .wh-status-warning {
+  background: #fff3d5;
+  color: #805a12;
+}
+
+.wh-admin-content .wh-status-danger {
+  background: #fde9e9;
+  color: #a72d2d;
+}
+
+.wh-admin-content .wh-status-neutral {
+  background: #edf2f8;
+  color: #52677e;
+}
+
+/* Charts */
+
+.wh-admin-content .wh-chart-row {
+  display: grid;
+  gap: .5rem;
+  margin-block: .9rem;
+}
+
+.wh-admin-content .wh-chart-label {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: .84rem;
+}
+
+.wh-admin-content .wh-chart-track {
+  height: 14px;
+  background: #edf2f8;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.wh-admin-content .wh-chart-bar {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  border-radius: inherit;
+  background: var(--wh-gold);
+  transition: width .5s ease;
+}
+
+/* Empty and unavailable states */
+
+.wh-admin-content .wh-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: .7rem;
+  padding: 2rem 1rem;
+  color: var(--wh-muted);
+  text-align: center;
+}
+
+.wh-admin-content .wh-empty-state strong {
+  color: var(--wh-ink);
+}
+
+/* Accessibility */
+
+.wh-admin-content button:focus-visible,
+.wh-admin-content a:focus-visible {
+  outline: 3px solid #d4af37;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .wh-admin-content .wh-page-hero {
+    align-items: flex-start;
+  }
+
+  .wh-admin-content .wh-toolbar {
+    align-items: stretch;
+  }
+
+  .wh-admin-content .wh-field {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wh-admin-content *,
+  .wh-admin-content *::before,
+  .wh-admin-content *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+
+  .wh-admin-content .wh-kpi:hover {
+    transform: none;
+  }
+
+  .wh-admin-content button:active {
+    transform: none;
+  }
+}
+
+/* No sliding shine animations */
+
+/* ==================================================
+   WAYHUNTER CONTENT STANDARD V1
+   Scoped to feature pages only.
+   Sidebar and navigation are excluded.
+   ================================================== */
+
+.wh-admin-standard {
+  --wh-page-gap: clamp(1rem, 2vw, 1.5rem);
+  display: grid;
+  gap: var(--wh-page-gap);
+  min-width: 0;
+  align-content: start;
+}
+
+/* Unified page headers */
+
+.wh-admin-standard > .wh-page-hero {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(1.35rem, 3vw, 2.3rem);
+  min-height: 125px;
+  border: 1px solid #c9a34d;
+  border-radius: 18px;
+  background: linear-gradient(
+    120deg,
+    #081e3c,
+    #10538d
+  );
+  color: #ffffff;
+  box-shadow: 0 6px 18px #081e3c15;
+}
+
+.wh-admin-standard > .wh-page-hero h2 {
+  color: #ffffff;
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  margin: .45rem 0;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+
+.wh-admin-standard > .wh-page-hero p {
+  color: #d4e5f8;
+  line-height: 1.65;
+  max-width: 75ch;
+}
+
+.wh-admin-standard > .wh-page-hero .eyebrow {
+  color: #f1d080;
+  font-size: .73rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.wh-admin-standard > .wh-page-hero .availability {
+  color: #ffffff;
+  background: #ffffff14;
+  border: 1px solid #ffffff40;
+  border-radius: 30px;
+  padding: .5rem .85rem;
+  font-size: .78rem;
+}
+
+/* Section headings */
+
+.wh-admin-standard :is(
+  .section-title,
+  .queue-heading,
+  .panel-heading h3,
+  section > h3
+) {
+  color: var(--wh-ink);
+  font-weight: 800;
+  letter-spacing: -.015em;
+  line-height: 1.4;
+}
+
+/* Content cards */
+
+.wh-admin-standard :is(
+  wh-card,
+  section.card.panel,
+  .overview-card,
+  .metric-card
+) {
+  min-width: 0;
+  border-radius: 16px;
+  scroll-margin-top: 1rem;
+}
+
+.wh-admin-standard :is(
+  section.card.panel,
+  .overview-card,
+  .metric-card
+) {
+  background: #ffffff;
+  color: var(--wh-ink);
+  border: 1px solid var(--wh-line);
+  box-shadow: 0 4px 14px #081e3c0a;
+}
+
+.wh-admin-standard :is(
+  .metric-card,
+  .overview-card
+) {
+  border-top: 2px solid #d4af37;
+  transition: transform .18s ease,
+              border-color .18s ease;
+}
+
+.wh-admin-standard :is(
+  .metric-card,
+  .overview-card
+):hover {
+  transform: translateY(-2px);
+  border-color: #d4af37;
+}
+
+/* Metric numbers */
+
+.wh-admin-standard .metric-value {
+  color: #103d70;
+  font-size: clamp(1.65rem, 3vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-admin-standard .metric-label {
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* Existing overview and workflow grids */
+
+.wh-admin-standard :is(
+  .metrics,
+  .overview-grid,
+  .stages
+) {
+  gap: 1rem;
+  min-width: 0;
+}
+
+.wh-admin-standard .stages > li {
+  min-width: 0;
+}
+
+.wh-admin-standard .stages > li.card {
+  border-radius: 13px;
+  border: 1px solid #dce5ef;
+  background: #ffffff;
+}
+
+.wh-admin-standard .stages button[aria-pressed="true"] {
+  border-color: #d4af37;
+  background: #fff3d5;
+  color: #624910;
+}
+
+/* Preserve existing module grids and reading order */
+
+.wh-admin-standard :is(
+  .review-grid,
+  .management-grid,
+  .content-grid,
+  .details-grid,
+  .primary-column,
+  .column
+) {
+  min-width: 0;
+  gap: var(--wh-page-gap);
+}
+
+.wh-admin-standard :is(
+  .review-grid,
+  .management-grid,
+  .content-grid
+) > * {
+  min-width: 0;
+}
+
+/* Search and filter controls */
+
+.wh-admin-standard :is(
+  .record-toolbar,
+  .queue-toolbar,
+  .wh-directory-toolbar,
+  .toolbar,
+  .filters
+) {
+  gap: .8rem;
+  align-items: end;
+}
+
+.wh-admin-standard label {
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.wh-admin-standard input:not(
+  [type="checkbox"],
+  [type="radio"],
+  [type="range"],
+  [type="color"]
+),
+.wh-admin-standard select,
+.wh-admin-standard textarea {
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid #ccd9e8;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #102b4e;
+  padding: .65rem .8rem;
+  font: inherit;
+}
+
+.wh-admin-standard input:focus-visible,
+.wh-admin-standard select:focus-visible,
+.wh-admin-standard textarea:focus-visible {
+  outline: 2px solid #10538d;
+  outline-offset: 2px;
+}
+
+.wh-admin-standard fieldset {
+  min-width: 0;
+}
+
+.wh-admin-standard textarea {
+  resize: vertical;
+}
+
+/* Existing buttons retain action-specific colors */
+
+.wh-admin-standard button {
+  border-radius: 10px;
+  transition: transform .15s ease,
+              border-color .15s ease,
+              background-color .15s ease;
+}
+
+.wh-admin-standard button:not(:disabled):hover {
+  cursor: pointer;
+}
+
+.wh-admin-standard button:not(:disabled):active {
+  transform: scale(.985);
+}
+
+.wh-admin-standard button:disabled {
+  cursor: not-allowed;
+}
+
+.wh-admin-standard > .wh-page-hero button:not(:disabled) {
+  background: #ffffff;
+  color: #103d70;
+  border-color: #d4af37;
+}
+
+/* Record tables */
+
+.wh-admin-standard :is(
+  .record-table,
+  .table-scroll,
+  .trip-directory-scroll
+) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid #dce5ef;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.wh-admin-standard table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.wh-admin-standard thead th {
+  background: #edf3fa;
+  color: #173d67;
+  font-size: .82rem;
+  font-weight: 750;
+  text-align: left;
+}
+
+.wh-admin-standard :is(th, td) {
+  padding: .85rem;
+  vertical-align: middle;
+  border-bottom: 1px solid #e4ebf3;
+}
+
+.wh-admin-standard tbody tr:hover {
+  background: #f5f8fc;
+}
+
+.wh-admin-standard .record-id {
+  font-size: .78rem;
+  overflow-wrap: anywhere;
+}
+
+/* Existing status messages */
+
+.wh-admin-standard :is(
+  .availability-message,
+  .live-report-intro,
+  .overview-note
+) {
+  line-height: 1.65;
+  color: #52677e;
+}
+
+.wh-admin-standard :is(
+  .availability-message,
+  .live-report-intro
+) {
+  border: 1px solid #dce5ef;
+  background: #f4f8fc;
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+/* Reports: replace plain statistic lists visually */
+
+.wh-module-reports-analytics dl.stats {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 12rem), 1fr)
+  );
+  gap: 1rem;
+  padding: 0;
+  margin: 1rem 0;
+}
+
+.wh-module-reports-analytics dl.stats > div {
+  display: grid;
+  align-content: start;
+  gap: .7rem;
+  padding: 1.15rem;
+  background: #ffffff;
+  border: 1px solid #dce5ef;
+  border-top: 2px solid #d4af37;
+  border-radius: 14px;
+}
+
+.wh-module-reports-analytics dl.stats dt {
+  color: #52677e;
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+.wh-module-reports-analytics dl.stats dd {
+  margin: 0;
+  color: #103d70;
+  font-size: 1.9rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Dashboard overview */
+
+.wh-module-dashboard > .overview,
+.wh-module-dashboard > .analytics {
+  min-width: 0;
+}
+
+.wh-module-dashboard .charts {
+  gap: 1rem;
+}
+
+.wh-module-dashboard .charts > section {
+  min-width: 0;
+}
+
+/* Responsive media and evidence */
+
+.wh-admin-standard img,
+.wh-admin-standard video {
+  max-width: 100%;
+}
+
+/* Responsive content */
+
+@media (max-width: 760px) {
+
+  .wh-admin-standard > .wh-page-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .wh-admin-standard :is(
+    .review-grid,
+    .management-grid,
+    .content-grid,
+    .details-grid
+  ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wh-admin-standard :is(
+    .record-toolbar,
+    .queue-toolbar,
+    .toolbar,
+    .filters
+  ) {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .wh-admin-standard button,
+  .wh-admin-standard .metric-card,
+  .wh-admin-standard .overview-card {
+    animation: none;
+    transition: none;
+  }
+
+  .wh-admin-standard button:active,
+  .wh-admin-standard .metric-card:hover,
+  .wh-admin-standard .overview-card:hover {
+    transform: none;
+  }
+}
+
+/* No sidebar styling or sliding shine effects. */

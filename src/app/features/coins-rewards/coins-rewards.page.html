@@ -1,65 +1,441 @@
-<div class="coins-page">
+<div class="coins-page wh-admin-content wh-module-coins-rewards">
 @if (authenticatedWorkspace) {
-  <header class="intro"><h2>Review Coins activity</h2>
-    <button whButton variant="outline" (click)="refreshOperations.next()"
-      [disabled]="operations?.()?.kind === 'loading' || ruleVersions?.()?.kind === 'loading' || reconciliation?.()?.kind === 'loading'">Refresh Coins reports</button>
-  </header>
-  <wh-card heading="Coins operations">
+  <section class="live-coins-dashboard">
+
+    <header class="coins-hero">
+      <div>
+        <span class="coins-eyebrow">
+          WAYHUNTER · REWARDS MANAGEMENT
+        </span>
+        <h2>Coins &amp; Rewards</h2>
+        <p>
+          Monitor coin operations, voucher activity
+          and ledger integrity.
+        </p>
+      </div>
+
+      <button
+        class="coins-refresh"
+        whButton
+        variant="outline"
+        (click)="refreshOperations.next()"
+        [disabled]="
+          operations?.()?.kind === 'loading' ||
+          ruleVersions?.()?.kind === 'loading' ||
+          reconciliation?.()?.kind === 'loading'
+        ">
+        <span aria-hidden="true">&#8635;</span>
+        Refresh Coins reports
+      </button>
+    </header>
+
     @let live = operations?.();
+
     @switch (live?.kind) {
-      @case ('loading') { <wh-loading-state message="Loading Coins operations…" /> }
-      @case ('denied') { <p role="status">Access denied. The M6 policy owner must approve browser access.</p> }
-      @case ('unavailable') { <p role="status">The Coins operations report is unavailable.</p> }
-      @case ('error') { <wh-error-state message="The Coins operations report could not be loaded." /> }
-      @case ('ready') {
-        <dl>
-          <div><dt>Minted Coins</dt><dd>{{ live.data.mintedCoins | number }}</dd></div>
-          <div><dt>Debited Coins</dt><dd>{{ live.data.debitedCoins | number }}</dd></div>
-          <div><dt>Currently reserved Coins</dt><dd>{{ live.data.currentReservedCoins | number }}</dd></div>
-          <div><dt>Released reservation Coins</dt><dd>{{ live.data.releasedReservationCoins | number }}</dd></div>
-          <div><dt>Pending voucher requests</dt><dd>{{ live.data.pendingVoucherRequests | number }}</dd></div>
-          <div><dt>Approved unissued requests</dt><dd>{{ live.data.approvedUnissuedRequests | number }}</dd></div>
-          <div><dt>Failed issuances</dt><dd>{{ live.data.failedIssuances | number }}</dd></div>
-          <div><dt>Reconciliation exceptions</dt><dd>{{ live.data.reconciliationExceptionCount | number }}</dd></div>
-        </dl>
+
+      @case ('loading') {
+        <wh-loading-state
+          message="Loading Coins operations…" />
       }
-    }
-  </wh-card>
-  <wh-card heading="Voucher rule versions">
-    @let versions = ruleVersions?.();
-    @switch (versions?.kind) {
-      @case ('loading') { <wh-loading-state message="Loading rule versions…" /> }
-      @case ('denied') { <p role="status">Access denied.</p> }
-      @case ('error') { <wh-error-state message="The rule versions could not be loaded." /> }
-      @case ('unavailable') { <p role="status">Rule versions are unavailable.</p> }
+
+      @case ('denied') {
+        <wh-card heading="Coins operations">
+          <p role="status">
+            Access denied. The M6 policy owner must
+            approve browser access.
+          </p>
+        </wh-card>
+      }
+
+      @case ('unavailable') {
+        <wh-card heading="Coins operations">
+          <p role="status">
+            The Coins operations report is unavailable.
+          </p>
+        </wh-card>
+      }
+
+      @case ('error') {
+        <wh-error-state
+          message="The Coins operations report could not be loaded." />
+      }
+
       @case ('ready') {
-        <div class="record-table" role="region" aria-label="Voucher rule versions" tabindex="0">
-              <table>
-                <thead><tr><th scope="col">Version</th><th scope="col">Cost (Coins)</th><th scope="col">Value (LKR)</th><th scope="col">Effective (UTC)</th></tr></thead>
-                <tbody>
-                @for (version of versions!.data; track version.ruleVersionId) {
-                  <tr><th scope="row">{{ version.versionCode }}</th><td>{{ version.voucherCostCoins | number }}</td>
-                      <td>{{ version.voucherReferenceLkr | number }}</td><td>{{ version.effectiveFromUtc | date:'medium':'UTC' }}</td></tr>
-                } @empty { <tr><td colspan="4" role="status">No rule versions were returned.</td></tr> }
-              </tbody>
-              </table>
+
+        <section aria-label="Coins operations">
+
+          <div class="coins-section-heading">
+            <div>
+              <h3>Coins operations</h3>
+              <p>Current recorded coin activity</p>
             </div>
+            <span class="coins-live-label">
+              Live report
+            </span>
+          </div>
+
+          <div class="coins-kpi-grid">
+
+            <article class="coins-kpi coins-kpi-primary">
+              <span class="coins-kpi-icon">W</span>
+              <span class="coins-kpi-label">
+                Minted Coins
+              </span>
+              <strong>
+                {{ live.data.mintedCoins | number }}
+              </strong>
+              <small>Recorded coin credits</small>
+            </article>
+
+            <article class="coins-kpi">
+              <span class="coins-kpi-icon">&#8595;</span>
+              <span class="coins-kpi-label">
+                Debited Coins
+              </span>
+              <strong>
+                {{ live.data.debitedCoins | number }}
+              </strong>
+              <small>Recorded coin debits</small>
+            </article>
+
+            <article class="coins-kpi">
+              <span class="coins-kpi-icon">&#9684;</span>
+              <span class="coins-kpi-label">
+                Reserved Coins
+              </span>
+              <strong>
+                {{ live.data.currentReservedCoins | number }}
+              </strong>
+              <small>Currently held coins</small>
+            </article>
+
+            <article class="coins-kpi">
+              <span class="coins-kpi-icon">&#8634;</span>
+              <span class="coins-kpi-label">
+                Released Coins
+              </span>
+              <strong>
+                {{ live.data.releasedReservationCoins | number }}
+              </strong>
+              <small>Released reservations</small>
+            </article>
+
+          </div>
+        </section>
+
+        <div class="coins-analytics-grid">
+
+          <section class="coins-panel">
+
+            <div class="coins-section-heading">
+              <div>
+                <h3>Coin Activity Overview</h3>
+                <p>Comparison of recorded coin metrics</p>
+              </div>
+            </div>
+
+            @let chartTotal =
+              live.data.mintedCoins +
+              live.data.debitedCoins +
+              live.data.currentReservedCoins +
+              live.data.releasedReservationCoins;
+
+            <div class="coins-chart">
+
+              <div class="coins-chart-row">
+                <div>
+                  <span>Minted Coins</span>
+                  <strong>{{ live.data.mintedCoins | number }}</strong>
+                </div>
+                <div class="coins-track">
+                  <span class="coins-bar gold"
+                    [style.width.%]="chartTotal > 0
+                      ? live.data.mintedCoins / chartTotal * 100
+                      : 0">
+                  </span>
+                </div>
+              </div>
+
+              <div class="coins-chart-row">
+                <div>
+                  <span>Debited Coins</span>
+                  <strong>{{ live.data.debitedCoins | number }}</strong>
+                </div>
+                <div class="coins-track">
+                  <span class="coins-bar blue"
+                    [style.width.%]="chartTotal > 0
+                      ? live.data.debitedCoins / chartTotal * 100
+                      : 0">
+                  </span>
+                </div>
+              </div>
+
+              <div class="coins-chart-row">
+                <div>
+                  <span>Reserved Coins</span>
+                  <strong>
+                    {{ live.data.currentReservedCoins | number }}
+                  </strong>
+                </div>
+                <div class="coins-track">
+                  <span class="coins-bar sky"
+                    [style.width.%]="chartTotal > 0
+                      ? live.data.currentReservedCoins / chartTotal * 100
+                      : 0">
+                  </span>
+                </div>
+              </div>
+
+              <div class="coins-chart-row">
+                <div>
+                  <span>Released Coins</span>
+                  <strong>
+                    {{ live.data.releasedReservationCoins | number }}
+                  </strong>
+                </div>
+                <div class="coins-track">
+                  <span class="coins-bar green"
+                    [style.width.%]="chartTotal > 0
+                      ? live.data.releasedReservationCoins / chartTotal * 100
+                      : 0">
+                  </span>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <section class="coins-panel">
+
+            <div class="coins-section-heading">
+              <div>
+                <h3>Voucher Request Activity</h3>
+                <p>Redemption processing overview</p>
+              </div>
+            </div>
+
+            <div class="coins-request-list">
+
+              <article>
+                <span class="request-icon">&#9687;</span>
+                <div>
+                  <strong>Pending requests</strong>
+                  <small>Awaiting review</small>
+                </div>
+                <b>
+                  {{ live.data.pendingVoucherRequests | number }}
+                </b>
+              </article>
+
+              <article>
+                <span class="request-icon">&#10003;</span>
+                <div>
+                  <strong>Approved unissued</strong>
+                  <small>Awaiting voucher issuance</small>
+                </div>
+                <b>
+                  {{ live.data.approvedUnissuedRequests | number }}
+                </b>
+              </article>
+
+              <article>
+                <span class="request-icon">!</span>
+                <div>
+                  <strong>Failed issuances</strong>
+                  <small>Issuance failures</small>
+                </div>
+                <b>
+                  {{ live.data.failedIssuances | number }}
+                </b>
+              </article>
+
+              <article>
+                <span class="request-icon">&#9678;</span>
+                <div>
+                  <strong>Reconciliation exceptions</strong>
+                  <small>Reported ledger exceptions</small>
+                </div>
+                <b>
+                  {{ live.data.reconciliationExceptionCount | number }}
+                </b>
+              </article>
+
+            </div>
+          </section>
+
+        </div>
       }
     }
-  </wh-card>
-  <wh-card heading="Ledger reconciliation">
-    @let ledgerReport = reconciliation?.();
-    @switch (ledgerReport?.kind) {
-      @case ('loading') { <wh-loading-state message="Loading reconciliation…" /> }
-      @case ('denied') { <p role="status">Access denied.</p> }
-      @case ('error') { <wh-error-state message="The reconciliation report could not be loaded." /> }
-      @case ('unavailable') { <p role="status">Reconciliation is unavailable.</p> }
-      @case ('ready') {
-        <p role="status">{{ ledgerReport!.data.exceptions.length | number }} exceptions as of
-          {{ ledgerReport!.data.generatedAtUtc | date:'medium':'UTC' }} UTC.</p>
+
+    <section class="coins-panel">
+
+      <div class="coins-section-heading">
+        <div>
+          <h3>Ledger reconciliation</h3>
+          <p>Financial consistency and integrity checks</p>
+        </div>
+      </div>
+
+      @let ledgerReport = reconciliation?.();
+
+      @switch (ledgerReport?.kind) {
+
+        @case ('loading') {
+          <wh-loading-state
+            message="Loading reconciliation…" />
+        }
+
+        @case ('denied') {
+          <p role="status">Access denied.</p>
+        }
+
+        @case ('error') {
+          <wh-error-state
+            message="The reconciliation report could not be loaded." />
+        }
+
+        @case ('unavailable') {
+          <p role="status">
+            Reconciliation is unavailable.
+          </p>
+        }
+
+        @case ('ready') {
+
+          <div class="coins-integrity"
+            [class.has-exceptions]="
+              ledgerReport.data.exceptions.length > 0
+            ">
+
+            <span class="integrity-icon" aria-hidden="true">
+              {{ ledgerReport.data.exceptions.length === 0
+                ? '&#10003;' : '!' }}
+            </span>
+
+            <div>
+              <h4>
+                {{ ledgerReport.data.exceptions.length === 0
+                  ? 'No reconciliation exceptions'
+                  : 'Reconciliation exceptions detected' }}
+              </h4>
+              <p role="status">
+                {{ ledgerReport.data.exceptions.length | number }}
+                exceptions as of
+                {{ ledgerReport.data.generatedAtUtc | date:'medium':'UTC' }}
+                UTC.
+              </p>
+            </div>
+
+            <wh-status-badge
+              [tone]="ledgerReport.data.exceptions.length === 0
+                ? 'success' : 'warning'"
+              [label]="ledgerReport.data.exceptions.length === 0
+                ? 'Healthy' : 'Review required'" />
+
+          </div>
+
+        }
       }
-    }
-  </wh-card>
+
+    </section>
+
+    <section class="coins-panel">
+
+      <div class="coins-section-heading">
+        <div>
+          <h3>Voucher rule versions</h3>
+          <p>Configured voucher conversion rules</p>
+        </div>
+      </div>
+
+      @let versions = ruleVersions?.();
+
+      @switch (versions?.kind) {
+
+        @case ('loading') {
+          <wh-loading-state
+            message="Loading rule versions…" />
+        }
+
+        @case ('denied') {
+          <p role="status">Access denied.</p>
+        }
+
+        @case ('error') {
+          <wh-error-state
+            message="The rule versions could not be loaded." />
+        }
+
+        @case ('unavailable') {
+          <p role="status">
+            Rule versions are unavailable.
+          </p>
+        }
+
+        @case ('ready') {
+
+          <div class="record-table"
+            role="region"
+            aria-label="Voucher rule versions"
+            tabindex="0">
+
+            <table class="coins-rule-table">
+              <thead>
+                <tr>
+                  <th scope="col">Version</th>
+                  <th scope="col">Cost (Coins)</th>
+                  <th scope="col">Value (LKR)</th>
+                  <th scope="col">Effective (UTC)</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (
+                  version of versions.data;
+                  track version.ruleVersionId
+                ) {
+
+                  <tr>
+                    <th scope="row">
+                      {{ version.versionCode }}
+                    </th>
+                    <td>
+                      {{ version.voucherCostCoins | number }}
+                    </td>
+                    <td>
+                      {{ version.voucherReferenceLkr | number }}
+                    </td>
+                    <td>
+                      {{ version.effectiveFromUtc | date:'medium':'UTC' }}
+                    </td>
+                  </tr>
+
+                } @empty {
+
+                  <tr>
+                    <td colspan="4">
+                      <div class="coins-empty" role="status">
+                        <span aria-hidden="true">&#9636;</span>
+                        <strong>No rule versions available</strong>
+                        <p>No rule versions were returned.</p>
+                      </div>
+                    </td>
+                  </tr>
+
+                }
+
+              </tbody>
+            </table>
+
+          </div>
+
+        }
+      }
+
+    </section>
+
+  </section>
 } @else {
   <header class="intro" aria-label="Coins &amp; Rewards overview">
     <wh-status-badge tone="warning" label="Demo Data" />

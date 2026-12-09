@@ -1,18 +1,39 @@
-<section class="workspace" aria-labelledby="users-title">
-  <header class="hero">
+<section class="workspace wh-admin-content wh-admin-standard wh-module-users" aria-labelledby="users-title">
+  <header class="hero wh-page-hero">
     <div>
       <h2 id="users-title">User Management</h2>
       <p>Review user accounts, check account activity, and manage moderation decisions.</p>
     </div>
-    <span class="availability">{{ live ? 'Read-only directory' : 'Live integration unavailable' }}</span>
+    <span class="availability">{{ live ? (canModerate() ? 'Moderation available' : 'Read-only directory') : 'Live integration unavailable' }}</span>
   </header>
 
   <section aria-labelledby="users-overview-title">
     <h3 id="users-overview-title">Account status overview</h3>
-    <p class="overview-note">Account totals require access to the live directory.</p>
+    <p class="overview-note">Select an account status to filter authorized users.</p>
+<button
+  type="button"
+  [disabled]="!live || directoryState() === 'denied' || directoryState() === 'loading'"
+  [attr.aria-pressed]="query().status === ''"
+  (click)="search('', '')">
+  All statuses
+</button>
     <ul class="stages" role="list" aria-labelledby="users-overview-title">
       @for (status of accountStatuses; track status) {
-        <li><wh-card class="status-card">{{ status }}</wh-card></li>
+        <li>
+  <wh-card class="status-card">
+    <button
+      type="button"
+      [disabled]="!live || directoryState() === 'denied' || directoryState() === 'loading'"
+      [attr.aria-pressed]="query().status === (status === 'Active' ? '1' : '2')"
+      [style.width.%]="100"
+      [style.cursor]="'pointer'"
+      [style.background]="query().status === (status === 'Active' ? '1' : '2') ? '#d4a843' : 'transparent'"
+      [style.color]="query().status === (status === 'Active' ? '1' : '2') ? '#081f42' : 'inherit'"
+      (click)="search('', status === 'Active' ? '1' : '2')">
+      {{ status }}
+    </button>
+  </wh-card>
+</li>
       }
     </ul>
   </section>
@@ -30,12 +51,12 @@
           <fieldset [disabled]="!live || directoryState() === 'denied'">
             <div>
               <label for="user-search-id">User ID</label>
-              <input #userId id="user-search-id" type="search" maxlength="36" autocomplete="off"
+              <input #userId id="user-search-id" type="search" maxlength="36" autocomplete="off" [value]="query().userId"
                      [required]="!live" [attr.aria-invalid]="invalidId()">
             </div>
             <div>
               <label for="user-search-status-filter">Account status</label>
-              <select #status id="user-search-status-filter">
+              <select #status id="user-search-status-filter" [value]="query().status">
                 <option value="">{{ live ? 'All statuses' : 'Status filter unavailable' }}</option>
                 @if (live) {
                   @for (label of statusLabels; track label; let index = $index) {
@@ -106,10 +127,20 @@
                 <dt>Verification</dt><dd>{{ account.isVerified ? 'Verified' : 'Unverified' }}</dd>
               }
             </dl>
+            @if (canModerate()) {
+              <div class="actions" role="group" aria-label="Account moderation">
+                <button type="button" (click)="moderate(account, 'suspend')"
+                  [disabled]="account.status !== 1 || account.userId === directoryActor() || moderating()">Suspend account</button>
+                <button type="button" (click)="moderate(account, 'reactivate')"
+                  [disabled]="account.status !== 2 || account.userId === directoryActor() || moderating()">Reactivate account</button>
+              </div>
+              @if (moderationError()) { <p role="alert">{{ moderationError() }}</p> }
+            } @else {
+              <p class="muted">Account moderation requires separate authorized access.</p>
+            }
           } @else {
             <p class="muted">Select an authorized account to view its directory details.</p>
           }
-          <p class="muted">Account moderation requires separate authorized access.</p>
         } @else {
         <div class="detail">
           <h4>Account overview</h4>

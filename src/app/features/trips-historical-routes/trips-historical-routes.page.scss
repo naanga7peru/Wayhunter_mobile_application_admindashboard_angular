@@ -148,6 +148,18 @@ th {
   padding-block-start: .75rem;
   border-block-start: 1px solid var(--line);
 }
+.trip-detail-record {
+  display: grid;
+  grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+  gap: .65rem 1rem;
+  align-items: center;
+}
+.trip-detail-record dt { color: var(--muted); font-weight: 600; }
+.trip-detail-record dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--navy); }
+.trip-detail-record code { font-size: .82rem; }
+@media (max-width: 30rem) {
+  .trip-detail-record { grid-template-columns: minmax(6.5rem, 38%) minmax(0, 1fr); gap: .65rem .75rem; }
+}
 
 @media (max-width: 64rem) {
   .review-grid {

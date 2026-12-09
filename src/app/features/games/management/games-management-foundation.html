@@ -1,39 +1,104 @@
-<section class="workspace" aria-labelledby="adm10-management-heading">
-  <nav [attr.aria-label]="creationSection() ? 'Games workspace sections' : 'Games management sections'">
+<section class="workspace" aria-label="Games management workspace">
+
+  <nav class="games-navigation"
+       aria-label="Games workspace sections">
+
     <ul>
+
       @if (creationSection(); as section) {
         <li>
-          <a [attr.href]="sectionLink(section.id)" (click)="jumpToSection($event, section.id)">
+          <a
+            [attr.href]="sectionLink(section.id)"
+            [class.active]="activeSection() === section.id"
+            [attr.aria-current]="activeSection() === section.id ? 'page' : null"
+            (click)="jumpToSection($event, section.id)">
             {{ section.heading }}
           </a>
         </li>
       }
+
       @for (section of sections; track section.id) {
         <li>
-          <a [attr.href]="sectionLink(section.id)" (click)="jumpToSection($event, section.id)">
+          <a
+            [attr.href]="sectionLink(section.id)"
+            [class.active]="activeSection() === section.id"
+            [attr.aria-current]="activeSection() === section.id ? 'page' : null"
+            (click)="jumpToSection($event, section.id)">
             {{ section.heading }}
           </a>
         </li>
       }
+
     </ul>
+
   </nav>
 
-  <ng-content />
-
   <header class="workspace-header">
-    <h2 id="adm10-management-heading">Games Management</h2>
-    <wh-status-badge label="Backend integration pending" tone="warning" />
+
+    <div class="heading-content">
+      <span class="workspace-eyebrow">
+        WAYHUNTER ADMIN WORKSPACE
+      </span>
+
+      <h2 id="active-games-section-heading" tabindex="-1">
+        {{ activeHeading() }}
+      </h2>
+    </div>
+
+    <wh-status-badge
+      label="Partial backend integration"
+      tone="warning"
+    />
+
   </header>
 
-  <div class="review-grid">
-    @for (section of sections; track section.id) {
-      <section [attr.aria-labelledby]="section.id">
+  <div
+    class="section-view"
+    [hidden]="activeSection() !== creationSection()?.id">
+
+    <ng-content />
+
+  </div>
+
+  @for (section of sections; track section.id) {
+
+    <section
+      class="section-view"
+      [hidden]="activeSection() !== section.id"
+      [attr.aria-label]="section.heading">
+
+      @if (section.id === 'adm10-game-inventory') {
+
+        @if (activeSection() === section.id) {
+          <wh-game-inventory />
+        }
+
+      } @else if (section.id === 'adm10-stage-proof') {
+
+        <wh-game-stage-proof-review />
+
+      } @else if (section.id === 'adm10-winner-review') {
+
+        <wh-game-completion-review />
+
+      } @else if (section.id === 'adm10-leaderboards') {
+
+        @if (activeSection() === section.id) {
+          <wh-game-leaderboard />
+        }
+
+      } @else {
+
         <wh-games-contract-section
           [headingId]="section.id"
           [heading]="section.heading"
           [message]="section.message"
         />
-      </section>
-    }
-  </div>
+
+      }
+
+    </section>
+
+  }
+
 </section>

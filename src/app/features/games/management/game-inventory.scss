@@ -1,0 +1,47 @@
+:host { display: block; min-width: 0; }
+.inventory { display: grid; gap: 1.3rem; color: #10294c; }
+.inventory-hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.8rem; border-radius: 22px; color: white; background: linear-gradient(130deg, #081c42, #0758a6 75%, #1479c7); position: relative; overflow: hidden; }
+.inventory-hero::after { content: ''; position: absolute; inset: 0; border: 1px solid #e5ba52; border-radius: inherit; pointer-events: none; animation: border-glow 4s ease-in-out infinite; }
+.eyebrow { color: #f7d783; font-size: .75rem; font-weight: 800; letter-spacing: .16em; }
+h3 { font-size: clamp(1.5rem, 3vw, 2.3rem); margin: .4rem 0; }
+h4, h5, h6 { margin: 0; color: #0c2a53; }
+h4 { font-size: 1.4rem; } h5 { font-size: 1.15rem; } h6 { font-size: 1rem; }
+button, input, select { font: inherit; }
+button { border: 1px solid #8db9e8; border-radius: 10px; background: #eff7ff; color: #07539b; font-weight: 700; cursor: pointer; padding: .6rem .9rem; }
+button:hover:not(:disabled) { background: #dceeff; border-color: #2574b9; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #d5a51b; outline-offset: 2px; }
+button:disabled { opacity: .55; cursor: default; }
+.gold-button { color: #10294c; background: #f4d87d; border-color: #d3a33e; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; padding: 1rem; border-radius: 16px; background: white; border: 1px solid #d9e7f6; }
+.filters label { display: grid; gap: .35rem; font-size: .82rem; font-weight: 700; min-width: min(100%, 14rem); }
+.filters label:first-child { flex: 1; }
+.filters input, .filters select { min-height: 42px; padding: .5rem .7rem; border-radius: 9px; border: 1px solid #aec8e4; background: #f9fcff; color: #10294c; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: .7rem; }
+.summary article, .details, .state, .table-wrap { background: white; border: 1px solid #d4e3f4; border-radius: 16px; box-shadow: 0 8px 26px #0b39720d; }
+.summary article { padding: 1rem; animation: rise .35s ease-out both; }
+.summary span, .detail-grid span { display: block; color: #506f94; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.summary strong { display: block; margin-top: .35rem; color: #07539b; font-size: 1.8rem; }
+.state { padding: 1.4rem; }
+.state p { margin-bottom: 0; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 850px; }
+th, td { padding: .85rem; text-align: left; border-bottom: 1px solid #e4edf8; vertical-align: middle; }
+th { color: #486889; background: #f3f8fe; font-size: .76rem; text-transform: uppercase; }
+td small, .detail-grid small { display: block; margin-top: .2rem; color: #647e9a; font-size: .69rem; overflow-wrap: anywhere; }
+.status { display: inline-block; border-radius: 999px; padding: .25rem .55rem; background: #eaf4ff; color: #07539b; font-weight: 700; }
+.pagination { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .8rem; }
+.details { padding: clamp(1rem, 2.5vw, 1.8rem); display: grid; gap: 1rem; animation: rise .3s ease-out both; }
+.details-heading { display: flex; justify-content: space-between; align-items: center; gap: .8rem; }
+.description { margin: 0; color: #405e7d; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .7rem; }
+.detail-grid > div, .winner, .stage { border: 1px solid #deebf8; border-radius: 12px; background: #f8fbff; padding: .85rem; }
+.detail-grid strong { display: block; margin-top: .3rem; overflow-wrap: anywhere; }
+.reason { margin: 0; padding: .7rem 1rem; border-left: 3px solid #c7951c; background: #fffaed; }
+.winner p, .stage p { margin: .4rem 0; }
+.stage { display: grid; gap: .45rem; }
+.stage button { justify-self: start; }
+.stage img { display: block; max-width: min(100%, 460px); max-height: 360px; object-fit: contain; border: 1px solid #d2a638; border-radius: 10px; background: white; }
+.muted { color: #677f98; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes border-glow { 50% { box-shadow: inset 0 0 16px #f6d47077; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

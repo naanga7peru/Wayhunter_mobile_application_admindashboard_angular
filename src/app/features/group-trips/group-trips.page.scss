@@ -64,6 +64,19 @@ p {
   border-inline-start: .25rem solid var(--accent);
   font-weight: 600;
 }
+.stages li button {
+  width: 100%;
+  min-height: 4rem;
+  display: grid;
+  gap: .35rem;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--navy);
+  cursor: pointer;
+}
+.stages li button strong { color: var(--accent); font-size: .8rem; }
+.stages li button[aria-pressed='true'] { border-bottom: 2px solid var(--accent); }
 
 .review-grid {
   display: grid;
@@ -172,13 +185,14 @@ th {
 .wh-directory-heading label { display: grid; gap: .35rem; font-size: .8125rem; font-weight: 650; margin: 0; }
 .wh-directory-heading input { width: 100%; min-height: 42px; }
 .wh-session-directory-scroll { width: 100%; max-width: 100%; max-height: 510px; overflow: auto; border-radius: 12px; border: 1px solid #e2e6ec; background: #fff; }
-.wh-session-directory-table { width: 100%; min-width: 610px; border-collapse: collapse; table-layout: fixed; font-size: .875rem; }
+.wh-session-directory-table { width: 100%; min-width: 710px; border-collapse: collapse; table-layout: fixed; font-size: .875rem; }
 .wh-session-directory-table th { position: sticky; top: 0; z-index: 1; background: #f4f7fb; color: #213954; text-align: left; font-weight: 700; }
 .wh-session-directory-table :is(th, td) { padding: .85rem 1rem; border-bottom: 1px solid #e7ebf0; text-align: left; vertical-align: middle; white-space: nowrap; }
-.wh-session-directory-table :is(th, td):nth-child(1) { width: 28%; }
-.wh-session-directory-table :is(th, td):nth-child(2) { width: 20%; }
-.wh-session-directory-table :is(th, td):nth-child(3) { width: 28%; }
-.wh-session-directory-table :is(th, td):nth-child(4) { width: 24%; text-align: right; }
+.wh-session-directory-table :is(th, td):nth-child(1) { width: 23%; }
+.wh-session-directory-table :is(th, td):nth-child(2) { width: 23%; }
+.wh-session-directory-table :is(th, td):nth-child(3) { width: 20%; }
+.wh-session-directory-table :is(th, td):nth-child(4) { width: 16%; }
+.wh-session-directory-table :is(th, td):nth-child(5) { width: 18%; text-align: right; }
 .wh-session-directory-table tbody tr:nth-child(even) { background: #fafbfe; }
 .wh-session-directory-table tbody tr:hover { background: #f0f5fc; }
 .wh-ref { display: inline-block; padding: .27rem .52rem; color: #244c74; background: #f1f5f9; font: 600 .83rem/1.3 Consolas, 'Cascadia Code', monospace; border-radius: 6px; }
@@ -193,6 +207,10 @@ button.wh-view-session:not(:disabled) { min-width: 112px; min-height: 38px; padd
 .review-grid > section[aria-labelledby='group-trip-details'] > .detail { margin: 0; padding: 1rem; border: 1px solid #e7ebf0; border-radius: 10px; background: #fafbfd; min-width: 0; }
 .review-grid > section[aria-labelledby='group-trip-details'] > .detail:last-child { grid-column: 1 / -1; }
 .detail :is(dd, p) { overflow-wrap: anywhere; }
+.group-detail-record { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr); gap: .65rem 1rem; align-items: center; }
+.group-detail-record dt { color: var(--muted); font-weight: 600; }
+.group-detail-record dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--navy); }
+.group-detail-record code { font-size: .82rem; }
 nav[aria-label='Safety session pages'] { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
 /* The Refresh action shouldn't stretch across the whole panel. */
 .review-grid > section[aria-labelledby='group-trips-list'] > button[type='button'] { justify-self: start; width: auto; min-width: 140px; }
@@ -200,5 +218,6 @@ nav[aria-label='Safety session pages'] { display: flex; align-items: center; gap
   .wh-directory-heading { grid-template-columns: minmax(0, 1fr); }
   .review-grid > section[aria-labelledby='group-trip-details'] { grid-template-columns: minmax(0, 1fr); }
   .review-grid > section[aria-labelledby='group-trip-details'] > .detail:last-child { grid-column: auto; }
+  .group-detail-record { grid-template-columns: minmax(7rem, 38%) minmax(0, 1fr); }
 }
 /* WAYHUNTER_GROUP_TRIPS_PRO_LAYOUT_END */
