@@ -1,5 +1,5 @@
-﻿<section class="workspace" aria-labelledby="hazards-title">
-  <header class="hero">
+<section class="workspace wh-admin-content wh-admin-standard wh-module-hazards" aria-labelledby="hazards-title">
+  <header class="hero wh-page-hero">
     <div>
       <h2 id="hazards-title">Hazard Management</h2>
       <p>Review hazard reports and supporting evidence availability.</p>
@@ -40,7 +40,7 @@
                   <tr><th scope="row"><code class="record-id" [title]="report.hazardId"><span aria-hidden="true">{{ report.hazardId.slice(0, 8) }}&#8230;</span><span class="visually-hidden">{{ report.hazardId }}</span></code></th><td><span class="record-status">{{ report.status }}</span></td>
                     <td>{{ report.reportedAtUtc | date:'medium':'UTC' }} UTC</td>
                     <td><button type="button" [attr.aria-pressed]="selected() === report.hazardId"
-                                (click)="selected.set(report.hazardId)">View report</button></td></tr>
+                                [disabled]="busy()" (click)="selectReport(report.hazardId)">View report</button></td></tr>
                 }
               </tbody>
             </table>
@@ -62,6 +62,9 @@
       <h3 id="hazards-details-title">Report details</h3>
       @let report = detail();
       @if (report.kind === 'ready') {
+        @if (report.data.description?.toUpperCase()?.includes('LOCAL DEMO TEST ONLY')) {
+          <p role="note">Local demo test report — excluded from traveler warnings.</p>
+        }
         <dl>
           <dt>Reporter ID</dt><dd>{{ report.data.reporterUserId }}</dd>
           <dt>Status</dt><dd>{{ report.data.status }}</dd>
@@ -75,7 +78,14 @@
             } @else { Unavailable }
           </dd>
           <dt>Description</dt><dd>{{ report.data.description || 'Unavailable' }}</dd>
-          <dt>Photo evidence</dt><dd>{{ report.data.hasPhotoEvidence ? 'Available' : 'Unavailable' }}</dd>
+            <dt>Photo evidence</dt><dd>
+              @if (photoState() === 'loading') { <span role="status">Loading photo…</span> }
+              @else if (photoState() === 'ready' && photoUrl(); as url) { <img class="hazard-photo" [src]="url" alt="Hazard photo evidence" /> }
+              @else if (photoState() === 'unauthorized') { <span>Sign in again to view this photo.</span> }
+              @else if (photoState() === 'denied') { <span>You do not have access to this photo.</span> }
+              @else if (photoState() === 'error') { <span>Could not load the photo. Try selecting the report again.</span> }
+              @else { <span>Photo unavailable.</span> }
+            </dd>
         </dl>
       } @else {
         <p role="status">{{ report.kind === 'idle' ? 'Select a hazard report to see its details.' : messages[report.kind] }}</p>
@@ -86,9 +96,54 @@
       </div>
       <div class="detail">
         <h4 id="hazard-review-title">Moderation decisions</h4>
+
+@if (canModerate()) {
+    <div class="hazard-resolution-field">
+        <label for="hazard-resolution-reason">
+            Resolution reason
+        </label>
+
+        <textarea
+            id="hazard-resolution-reason"
+            #reason
+            rows="3"
+            maxlength="500"
+            placeholder="Enter resolution reason"
+            [value]="resolutionReason()"
+            [disabled]="busy() || !canResolve()"
+            (input)="resolutionReason.set(reason.value)">
+        </textarea>
+
+        <small>{{ resolutionReason().length }}/500</small>
+    </div>
+} @else {
+    <p class="report-state">
+        Moderation is unavailable for this report.
+    </p>
+}
+
+@if (successMessage()) {
+    <p class="hazard-success-message" role="status">
+        {{ successMessage() }}
+    </p>
+}
+
+@if (errorMessage()) {
+    <p class="hazard-error-message" role="alert">
+        {{ errorMessage() }}
+    </p>
+}
         <div class="actions" role="group" aria-labelledby="hazard-review-title">
-          <button type="button" disabled>Verify Hazard</button>
-          <button type="button" disabled>Resolve Hazard</button>
+          <button type="button"
+    [disabled]="!canVerify()"
+    (click)="verifyHazard()">
+    {{ busy() ? 'Processing...' : 'Verify Hazard' }}
+</button>
+          <button type="button"
+    [disabled]="!canResolve() || !resolutionReason().trim()"
+    (click)="resolveHazard()">
+    {{ busy() ? 'Processing...' : 'Resolve Hazard' }}
+</button>
         </div>
       </div>
     </section>

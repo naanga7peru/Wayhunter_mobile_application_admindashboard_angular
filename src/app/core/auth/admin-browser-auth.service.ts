@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { DestroyRef, DOCUMENT, inject, Injectable, Injector, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { firstValueFrom, timeout } from 'rxjs';
+import { firstValueFrom, from, Observable, switchMap, timeout } from 'rxjs';
 import { hasInitiatingAdminAccess } from './admin-write-context';
 
 export interface AdminBrowserSession {
@@ -133,6 +133,13 @@ export class AdminBrowserAuthService {
     }).pipe(timeout(10_000)));
   }
 
+  async createAdvertisementDraftMultipart(form: FormData, operation: string, actor: string): Promise<void> {
+    const verified = await this.verify();
+    const session = this.session();
+    if (!verified || !hasInitiatingAdminAccess(session, actor, advertisementDraftPermission) || !this.csrf) throw new HttpErrorResponse({ status: 403 });
+    await firstValueFrom(this.http.post('/api/admin/advertisements/drafts', form, { headers: { [csrfHeader]: this.csrf, 'Idempotency-Key': operation, 'X-Wayhunter-Actor': actor } }).pipe(timeout(30_000)));
+  }
+
   async changeAdvertisementStatus(id: string, expectedStatus: 0 | 1 | 2 | 3, status: 1 | 2 | 3,
     operation: string, actor: string): Promise<void> {
     const verified = await this.verify();
@@ -140,7 +147,7 @@ export class AdminBrowserAuthService {
     if (!verified || !hasInitiatingAdminAccess(session, actor, advertisementStatusPermission) || !this.csrf) {
       throw new HttpErrorResponse({ status: 403 });
     }
-    await firstValueFrom(this.http.post(`/api/admin/advertisements/${id}/status`, { expectedStatus, status }, {
+    await firstValueFrom(this.http.patch(`/api/admin/advertisements/${id}/status`, { status }, {
       ...options,
       headers: { [csrfHeader]: this.csrf, 'Idempotency-Key': operation, 'X-Wayhunter-Actor': actor },
     }).pipe(timeout(10_000)));
@@ -155,10 +162,24 @@ export class AdminBrowserAuthService {
       throw new HttpErrorResponse({ status: 403 });
     }
     const body = action.kind === 'issue' ? null : { decisionId: action.decisionId, reason: action.reason };
-    return firstValueFrom(this.http.post<RedemptionActionResult>(`/api/admin/redemptions/${requestId}/${action.kind}`, body, {
+    return firstValueFrom(this.http.post<RedemptionActionResult>(`/api/admin/coins-wallet/vouchers/requests/${requestId}/${action.kind}`, body, {
       withCredentials: true,
       headers: { [csrfHeader]: this.csrf, 'X-Wayhunter-Actor': actor },
     }).pipe(timeout(10_000)));
+  }
+
+  postBrowserAdminWrite<T>(path: `/api/admin/${string}`, body: object, permission: string): Observable<T> {
+    return from(this.verify()).pipe(switchMap(verified => {
+        const session = this.session();
+        if (!verified || !session?.permissions.includes(permission) || !this.csrf ||
+            Date.parse(session.expiresAtUtc) <= Date.now()) {
+          throw new HttpErrorResponse({ status: 403 });
+        }
+        return this.http.post<T>(path, body, {
+          withCredentials: true,
+          headers: { [csrfHeader]: this.csrf! },
+        }).pipe(timeout(10_000));
+      }));
   }
 
   private async readSession(revision: number): Promise<boolean> {

@@ -3,6 +3,15 @@
   min-width: 0;
 }
 
+.hazard-photo {
+  display: block;
+  max-width: 100%;
+  max-height: 24rem;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
 .workspace, .panel {
   display: grid;
   gap: 1rem;
@@ -281,3 +290,94 @@ dd { margin: .25rem 0 .75rem; }
   :host .table-scroll table { min-width: 550px; }
 }
 /* WAYHUNTER_HAZARDS_COMPACT_LAYOUT_END */
+
+/* HAZARD_MODERATION_STYLES */
+
+.panel dl {
+  display: grid;
+  grid-template-columns: minmax(115px, 0.8fr) minmax(0, 1.5fr);
+  gap: 12px 18px;
+  align-items: start;
+}
+
+.panel dl dt {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.panel dl dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.hazard-resolution-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.hazard-resolution-field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hazard-resolution-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 12px;
+  background: rgba(128, 128, 128, 0.06);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.hazard-resolution-field textarea:focus {
+  outline: none;
+  border-color: #d4af37;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
+}
+
+.hazard-resolution-field small {
+  text-align: right;
+  opacity: 0.65;
+}
+
+.hazard-success-message,
+.hazard-error-message {
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.hazard-success-message {
+  color: #15803d;
+  background: rgba(34, 197, 94, 0.10);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
+.hazard-error-message {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+@media (max-width: 600px) {
+  .panel dl {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .panel dl dd {
+    margin-bottom: 10px;
+  }
+}
+

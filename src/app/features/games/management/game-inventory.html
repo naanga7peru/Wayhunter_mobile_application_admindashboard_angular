@@ -1,0 +1,126 @@
+<div class="inventory">
+  <header class="inventory-hero">
+    <div>
+      <p class="eyebrow">WAYHUNTER · GAME OPERATIONS</p>
+      <h3 id="adm10-game-inventory">Game Inventory &amp; Details</h3>
+      <p>Review real game records, stage clues, participation and verified results.</p>
+    </div>
+    <button type="button" class="gold-button" (click)="load()" [disabled]="loading()">Refresh inventory</button>
+  </header>
+
+  @if (permissionDenied()) {
+    <div class="state" role="alert">
+      <strong>Permission required</strong>
+      <p>Your Admin account needs Game Inventory read access.</p>
+    </div>
+  } @else {
+    <form class="filters" (submit)="applySearch($event)">
+      <label>Search game or creator
+        <input type="search" [value]="searchDraft()" (input)="updateSearch($event)"
+          maxlength="100" placeholder="Title, game ID, creator ID or name" />
+      </label>
+      <button type="submit">Search</button>
+      <label>Status
+        <select [value]="status()" (change)="updateStatus($event)">
+          <option value="">All statuses</option>
+          @for (option of statuses; track option) { <option [value]="option">{{ option }}</option> }
+        </select>
+      </label>
+    </form>
+
+    @if (loading()) {
+      <div class="state" role="status">Loading Game Inventory…</div>
+    } @else if (error()) {
+      <div class="state" role="alert"><strong>Inventory unavailable</strong><p>{{ error() }}</p>
+        <button type="button" (click)="load()">Try again</button></div>
+    } @else if (page(); as result) {
+      <div class="summary" aria-label="Game inventory summary for current search">
+        <article><span>Games matching search</span><strong>{{ result.totalSearch }}</strong></article>
+        <article><span>Games matching status</span><strong>{{ result.total }}</strong></article>
+        @for (entry of result.statusCounts; track entry.status) {
+          <article><span>{{ entry.status }}</span><strong>{{ entry.count }}</strong></article>
+        }
+      </div>
+
+      @if (result.items.length === 0) {
+        <div class="state"><strong>No matching games</strong><p>Try a different search or status.</p></div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Game</th><th>Creator</th><th>District</th><th>Status</th>
+              <th>Stages</th><th>Attempts</th><th>Expiry</th><th>Details</th></tr></thead>
+            <tbody>
+              @for (item of result.items; track item.id) {
+                <tr>
+                  <td><strong>{{ item.title || 'Untitled draft' }}</strong><small>{{ item.id }}</small></td>
+                  <td>{{ item.creatorDisplayName || item.creatorUserId }}</td>
+                  <td>{{ item.district || 'Not saved' }}</td>
+                  <td><span class="status">{{ item.status }}</span></td>
+                  <td>{{ item.stageCount }}</td><td>{{ item.attemptCount }}</td>
+                  <td>{{ item.expiresAtUtc ? (item.expiresAtUtc | date:'mediumDate':'UTC') : '—' }}</td>
+                  <td><button type="button" (click)="selectGame(item.id)" [attr.aria-label]="'View details for ' + (item.title || item.id)">View Details</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <nav class="pagination" aria-label="Inventory pages">
+          <button type="button" (click)="changePage(result.page - 1)" [disabled]="result.page <= 1">Previous</button>
+          <span>Page {{ result.page }} · {{ result.total }} matching games</span>
+          <button type="button" (click)="changePage(result.page + 1)" [disabled]="result.page * result.pageSize >= result.total">Next</button>
+        </nav>
+      }
+    }
+
+    @if (selectedId()) {
+      <section class="details" aria-label="Selected game details">
+        <div class="details-heading"><h4>Game details</h4><button type="button" (click)="closeDetails()">Close details</button></div>
+        @if (detailLoading()) { <div class="state" role="status">Loading game details…</div> }
+        @else if (detailError()) { <div class="state" role="alert">{{ detailError() }}</div> }
+        @else if (detail(); as game) {
+          <h5>{{ game.title || 'Untitled draft' }}</h5>
+          <p class="description">{{ game.description || 'No description saved.' }}</p>
+          <div class="detail-grid">
+            <div><span>Status</span><strong>{{ game.status }}</strong></div>
+            <div><span>Creator</span><strong>{{ game.creatorDisplayName || 'Name unavailable' }}</strong><small>{{ game.creatorUserId }}</small></div>
+            <div><span>District</span><strong>{{ game.district || 'Not saved' }}</strong></div>
+            <div><span>Saved location</span><strong>{{ game.latitude !== null && game.longitude !== null ? game.latitude + ', ' + game.longitude : 'Not saved' }}</strong></div>
+            <div><span>Duration</span><strong>{{ game.durationMinutes !== null ? game.durationMinutes + ' minutes' : 'Not saved' }}</strong></div>
+            <div><span>Stages</span><strong>{{ game.stageCount }}</strong></div>
+            <div><span>Player attempts</span><strong>{{ game.attemptCount }}</strong></div>
+            <div><span>Completed attempts</span><strong>{{ game.completedAttemptCount }}</strong></div>
+            <div><span>Rejected attempts</span><strong>{{ game.rejectedAttemptCount }}</strong></div>
+            <div><span>Submitted</span><strong>{{ game.submittedAtUtc ? (game.submittedAtUtc | date:'medium':'UTC') : '—' }}</strong></div>
+            <div><span>Approved</span><strong>{{ game.approvedAtUtc ? (game.approvedAtUtc | date:'medium':'UTC') : '—' }}</strong></div>
+            <div><span>Expires</span><strong>{{ game.expiresAtUtc ? (game.expiresAtUtc | date:'medium':'UTC') : '—' }}</strong></div>
+          </div>
+          @if (game.rejectionReason) { <p class="reason"><strong>Rejection:</strong> {{ game.rejectionReason }}</p> }
+          @if (game.disabledReason) { <p class="reason"><strong>Disabled:</strong> {{ game.disabledReason }}</p> }
+          @if (game.isFlaggedForReview) { <p class="reason"><strong>Flag:</strong> {{ game.flagReason || 'Flagged for review' }}</p> }
+          <div class="winner"><strong>Verified winner</strong>
+            @if (game.winner; as winner) {
+              <p>{{ winner.displayName || winner.playerUserId }} · Approved {{ winner.approvedAtUtc | date:'medium':'UTC' }}</p>
+            } @else { <p>No verified winner recorded.</p> }
+          </div>
+          <h5>Stage clues</h5>
+          @if (game.stages.length === 0) { <p>No stages saved.</p> }
+          @for (stage of game.stages; track stage.stepNumber) {
+            <article class="stage">
+              <h6>Stage {{ stage.stepNumber }}</h6>
+              @if (stage.textClues.length === 0) { <p>No text clue saved.</p> }
+              @for (clue of stage.textClues; track $index) { <p>{{ clue }}</p> }
+              @if (stage.hasVerifiedPicture && stage.pictureMediaId) {
+                <button type="button" (click)="viewPicture(stage.stepNumber, stage.pictureMediaId)">View verified creator picture</button>
+              } @else { <p class="muted">No verified creator picture.</p> }
+              @if (pictureStep() === stage.stepNumber) {
+                @if (pictureLoading()) { <p role="status">Loading protected picture…</p> }
+                @else if (pictureError()) { <p role="alert">{{ pictureError() }}</p> }
+                @else if (pictureUrl()) { <img [src]="pictureUrl()" [alt]="'Creator clue picture for stage ' + stage.stepNumber" /> }
+              }
+            </article>
+          }
+        }
+      </section>
+    }
+  }
+</div>

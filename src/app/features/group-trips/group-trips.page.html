@@ -1,5 +1,5 @@
-<section class="workspace" aria-labelledby="group-trips-title">
-  <header class="hero">
+<section class="workspace wh-admin-content wh-admin-standard wh-module-group-trips" aria-labelledby="group-trips-title">
+  <header class="hero wh-page-hero">
     <div>
       <h2 id="group-trips-title">Group Trip Management</h2>
       <p>Monitor group trips and review membership, invitations, and safety sessions.</p>
@@ -10,8 +10,13 @@
   <section aria-labelledby="group-trips-overview">
     <h3 id="group-trips-overview">Management overview</h3>
     <ul class="stages" role="list" aria-labelledby="group-trips-overview">
-      @for (area of overviewAreas; track area) {
-        <li class="card">{{ area }}</li>
+      @for (area of overviewAreas; track area.value) {
+        <li class="card"><button type="button" [disabled]="!live"
+          [attr.aria-pressed]="overview() === area.value"
+          (click)="overview.set(area.value)">
+          <span>{{ area.label }}</span>
+          <strong>{{ overviewCounts()[area.value] }} on this page</strong>
+        </button></li>
       }
     </ul>
   </section>
@@ -29,7 +34,7 @@
           @case ('ready') {
             <div class="wh-directory-toolbar">
               <div class="wh-directory-heading">
-                <p class="wh-directory-count" role="status">{{ visibleSessions().length }} of {{ sessions.data.items.length }} sessions on this page</p>
+                <p class="wh-directory-count" role="status">{{ visibleSessions().length }} authorized {{ overview() === 'groups' ? 'group trips' : overview() === 'membership' ? 'sessions with active members' : 'sessions' }} on this page</p>
                 <label for="wh-group-session-search">Search trip or session ID</label>
                 <input #sessionFilter id="wh-group-session-search" type="search"
                        autocomplete="off" placeholder="Search reference…"
@@ -43,6 +48,7 @@
                   <th scope="col">Trip reference</th>
                   <th scope="col">Session reference</th>
                   <th scope="col">Session status</th>
+                  <th scope="col">Active members</th>
                   <th scope="col">Action</th>
                 </tr></thead>
                 <tbody>
@@ -56,6 +62,7 @@
                           {{ session.sessionStatus === undefined ? 'Unknown' : (sessionStatuses[session.sessionStatus] ?? 'Unknown') }}
                         </span>
                       </td>
+                      <td>{{ session.activeParticipantCount ?? 'Unavailable' }}</td>
                       <td>
                         <button class="wh-view-session record-action" type="button"
                                 [attr.aria-label]="'View details for session ' + session.sessionId + ' in trip ' + session.tripPlanId"
@@ -63,7 +70,7 @@
                       </td>
                     </tr>
                   } @empty {
-                    <tr><td class="wh-empty-row" colspan="4">No matching authorized sessions on this page.</td></tr>
+                    <tr><td class="wh-empty-row" colspan="5">No matching authorized sessions on this page.</td></tr>
                   }
                 </tbody>
               </table>
@@ -77,7 +84,7 @@
             }
           }
         }
-        <button type="button" (click)="directoryPage(page())" [disabled]="sessions.kind === 'loading' || sessions.kind === 'denied'">
+        <button type="button" (click)="directoryPage(page())" [disabled]="sessions.kind === 'loading'">
           Refresh sessions
         </button>
       } @else {
@@ -173,9 +180,11 @@
               @case ('unavailable') { <p role="status">Safety summary unavailable.</p> }
               @case ('error') { <p role="status">The safety summary could not be loaded.</p> }
               @case ('ready') {
-                <dl>
-                  <dt>Trip status</dt><dd>{{ tripStatuses[state.data.tripStatus] }}</dd>
-                  <dt>Safety session status</dt><dd>{{ sessionStatuses[state.data.sessionStatus] }}</dd>
+                <dl class="group-detail-record">
+                  <dt>Trip reference</dt><dd><code>{{ state.data.target.tripPlanId }}</code></dd>
+                  <dt>Session reference</dt><dd><code>{{ state.data.target.sessionId }}</code></dd>
+                  <dt>Trip plan status</dt><dd><span class="wh-session-status">{{ tripStatuses[state.data.tripStatus] }}</span></dd>
+                  <dt>Safety session status</dt><dd><span class="wh-session-status" [class.wh-is-paused]="state.data.sessionStatus === 2" [class.wh-is-active]="state.data.sessionStatus === 1">{{ sessionStatuses[state.data.sessionStatus] }}</span></dd>
                   @if (state.data.startedAtUtc) {
                     <dt>Started (UTC)</dt><dd>{{ state.data.startedAtUtc | date:'medium':'UTC' }}</dd>
                   }

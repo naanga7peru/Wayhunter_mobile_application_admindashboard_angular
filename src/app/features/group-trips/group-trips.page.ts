@@ -32,12 +32,34 @@ export class GroupTripsPage {
     ? scopedAdminRead('group-trips.safety.read', defer(() => this.api!.listSessions(this.page())), this.refreshDirectory)
     : of({ kind: 'unavailable' } as const), { requireSync: true });
   protected readonly sessionSearch = signal('');
+  protected readonly overview = signal<'groups' | 'membership' | 'sessions'>('sessions');
+  protected readonly overviewCounts = computed(() => {
+    const state = this.directory();
+    if (state.kind !== 'ready') return { groups: 0, membership: 0, sessions: 0 };
+    const latest = new Map<string, number>();
+    for (const session of state.data.items) {
+      if (!latest.has(session.tripPlanId))
+        latest.set(session.tripPlanId, session.activeParticipantCount ?? 0);
+    }
+    return {
+      groups: latest.size,
+      membership: [...latest.values()].reduce((sum, count) => sum + count, 0),
+      sessions: state.data.items.length,
+    };
+  });
   protected readonly visibleSessions = computed(() => {
     const state = this.directory();
     if (state.kind !== 'ready') return [];
     const term = this.sessionSearch().trim().toLowerCase();
-    if (!term) return state.data.items;
-    return state.data.items.filter(session =>
+    let items = state.data.items;
+    if (this.overview() === 'groups') {
+      const seen = new Set<string>();
+      items = items.filter(session => !seen.has(session.tripPlanId) && !!seen.add(session.tripPlanId));
+    } else if (this.overview() === 'membership') {
+      items = items.filter(session => (session.activeParticipantCount ?? 0) > 0);
+    }
+    if (!term) return items;
+    return items.filter(session =>
       session.tripPlanId.toLowerCase().includes(term) || session.sessionId.toLowerCase().includes(term));
   });
   protected readonly target = signal<AdminSafetyTarget | null>(null);
@@ -66,7 +88,11 @@ export class GroupTripsPage {
     this.target.set(valid ? { tripPlanId, sessionId } : null);
     this.refresh.next();
   }
-  protected readonly overviewAreas = ['Group Trips', 'Membership', 'Safety Sessions'];
+  protected readonly overviewAreas = [
+    { label: 'Group Trips', value: 'groups' as const },
+    { label: 'Membership', value: 'membership' as const },
+    { label: 'Safety Sessions', value: 'sessions' as const },
+  ];
   protected readonly safetySummaryFields = [
     'Trip status', 'Safety session status', 'Aggregate participant information',
     'Hazard summary', 'Separation summary', 'Check-in summary',

@@ -4,7 +4,7 @@ import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { vi } from 'vitest';
-import { AdminBrowserAuthService, advertisementDraftPermission } from './admin-browser-auth.service';
+import { AdminBrowserAuthService, advertisementDraftPermission, redemptionWritePermission } from './admin-browser-auth.service';
 
 const endpoint = '/api/admin/auth';
 const csrf = { 'X-Wayhunter-CSRF': 'fixture-request-token' };
@@ -63,6 +63,39 @@ describe('Admin browser authentication', () => {
     expect(request.request.headers.get('X-Wayhunter-CSRF')).toBe(csrf['X-Wayhunter-CSRF']);
     request.flush(null, { status: 204, statusText: 'No Content' });
     expect(await logout).toBe(true);
+  });
+
+  it('posts voucher decisions to the backend Coins Wallet approval route', async () => {
+    const auth = setup();
+    const http = TestBed.inject(HttpTestingController);
+    const bootstrap = auth.verify();
+    http.expectOne(`${endpoint}/session`).flush(null, {
+      status: 401, statusText: 'Unauthorized', headers: csrf,
+    });
+    await bootstrap;
+
+    const login = auth.login('admin@example.test', 'fixture-password');
+    await Promise.resolve();
+    http.expectOne(`${endpoint}/login`).flush(null);
+    await Promise.resolve();
+    http.expectOne(`${endpoint}/session`).flush({
+      ...browserSession(), permissions: [redemptionWritePermission],
+    }, { headers: csrf });
+    expect(await login).toBe('signed-in');
+
+    const decision = auth.changeRedemption('fixture-request', 'fixture-admin', {
+      kind: 'approve', decisionId: 'fixture-decision', reason: 'Reviewed for the demo.',
+    });
+    http.expectOne(`${endpoint}/session`).flush({
+      ...browserSession(), permissions: [redemptionWritePermission],
+    }, { headers: csrf });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const request = http.expectOne('/api/admin/coins-wallet/vouchers/requests/fixture-request/approve');
+    expect(request.request.withCredentials).toBe(true);
+    expect(request.request.headers.get('X-Wayhunter-CSRF')).toBe(csrf['X-Wayhunter-CSRF']);
+    expect(request.request.body).toEqual({ decisionId: 'fixture-decision', reason: 'Reviewed for the demo.' });
+    request.flush({ requestId: 'fixture-request', status: 1 });
+    await expect(decision).resolves.toEqual({ requestId: 'fixture-request', status: 1 });
   });
 
   it('restores from the server and clears access when the server revokes it', async () => {

@@ -230,3 +230,182 @@ dd { margin: .2rem 0 0; }
 @container (width < 45rem) {
   .scroll-hint { display: block; }
 }
+
+
+// WAYHUNTER_CREATOR_PICTURE_PREVIEW_V1
+
+.creator-stage-review {
+  min-width: 0;
+  margin-block: 14px;
+  padding: 16px;
+  border: 1px solid rgba(59, 130, 246, 0.22);
+  border-radius: 14px;
+  overflow-wrap: break-word;
+}
+
+.creator-picture-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 14px;
+  padding: 16px;
+  box-sizing: border-box;
+  border: 1px solid rgba(59, 130, 246, 0.24);
+  border-radius: 16px;
+  background: rgba(59, 130, 246, 0.04);
+  animation: creatorPictureReveal 350ms ease-out;
+}
+
+.creator-picture-panel h5 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.creator-picture-image {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+  max-height: 540px;
+  object-fit: contain;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1px solid rgba(59, 130, 246, 0.20);
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.creator-picture-caption {
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+.creator-picture-panel button {
+  min-height: 40px;
+  max-width: 100%;
+  white-space: normal;
+}
+
+@keyframes creatorPictureReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .creator-stage-review {
+    padding: 10px;
+  }
+
+  .creator-picture-panel {
+    padding: 10px;
+  }
+
+  .creator-picture-image {
+    max-height: 380px;
+  }
+
+  .creator-picture-panel button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .creator-picture-panel {
+    animation: none;
+  }
+}
+
+// END WAYHUNTER_CREATOR_PICTURE_PREVIEW_V1
+
+
+// WAYHUNTER_HUNT_COORDINATES_V1
+
+.hunt-coordinate-panel {
+  padding: 1rem;
+  margin-block: 1rem;
+  border: 1px solid #d7bb72;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #edf5ff, #fffaf0);
+}
+
+.hunt-coordinate-panel h4 {
+  margin: 0 0 .4rem;
+  color: #102343;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.hunt-coordinate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .75rem;
+}
+
+.hunt-coordinate-grid > div {
+  padding: .85rem;
+  background: #fff;
+  border: 1px solid #cadcf0;
+  border-radius: 12px;
+}
+
+.hunt-coordinate-grid dd {
+  color: #06469c;
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+.hunt-coordinate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: center;
+  margin-bottom: .75rem;
+}
+
+.hunt-map-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: .5rem 1rem;
+  box-sizing: border-box;
+  border: 1px solid #b8860b;
+  border-radius: 10px;
+  background: #102343;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 180ms ease;
+}
+
+.hunt-map-link:hover {
+  background: #06469c;
+}
+
+.hunt-map-link:focus-visible {
+  outline: 2px solid #b8860b;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hunt-map-link {
+    transition: none;
+  }
+}
+
+// END WAYHUNTER_HUNT_COORDINATES_V1

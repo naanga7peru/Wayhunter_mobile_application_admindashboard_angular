@@ -1,4 +1,5 @@
-<header class="intro">
+<div class="wh-admin-content wh-admin-standard wh-module-games">
+<header class="intro wh-page-hero">
   @if (demoPreview) {
     <wh-status-badge label="Demo data" tone="warning" />
   }
@@ -7,6 +8,10 @@
     <p>Creation queue submissions and creator identities are synthetic. Creation decisions are preview-only.</p>
   }
 </header>
+
+@if (actionMessage()) {
+  <p role="status">{{ actionMessage() }}</p>
+}
 
 <wh-games-management-foundation [creationSection]="creationSection">
   <section [attr.aria-labelledby]="creationSection.id">
@@ -102,8 +107,106 @@
                     <div><dt>Game ID</dt><dd>{{ item.gameId }}</dd></div>
                     <div><dt>Creator name</dt><dd>{{ item.creatorNameSnapshot }}</dd></div>
                     <div><dt>Creator user ID</dt><dd>{{ item.creatorUserId }}</dd></div>
+                    <div><dt>Description</dt><dd>{{ item.description || 'No description provided' }}</dd></div>
+                    <div><dt>District</dt><dd>{{ item.district || 'Not provided' }}</dd></div>
                     <div><dt>Submitted (UTC)</dt><dd><time [attr.datetime]="item.submittedAtUtc">{{ item.submittedAtUtc | date:'dd MMM y, HH:mm:ss':'UTC' }} UTC</time></dd></div>
                   </dl>
+                  @if (live) {
+                    <section class="hunt-coordinate-panel" aria-label="Hunt location details">
+                      <h4>Hunt Location</h4>
+                      <p>Location submitted by the game creator</p>
+
+                      @if (coordinates(item); as location) {
+                        <dl class="hunt-coordinate-grid">
+                          <div>
+                            <dt>Latitude</dt>
+                            <dd>{{ location.latitude.toFixed(6) }}</dd>
+                          </div>
+                          <div>
+                            <dt>Longitude</dt>
+                            <dd>{{ location.longitude.toFixed(6) }}</dd>
+                          </div>
+                        </dl>
+
+                        <div class="hunt-coordinate-actions">
+                          <button whButton type="button" variant="outline"
+                            (click)="copyCoordinates(item)">
+                            Copy Coordinates
+                          </button>
+
+                          <a class="hunt-map-link"
+                            [href]="mapLocationUrl(item)"
+                            target="_blank"
+                            rel="noopener noreferrer">
+                            View on Map
+                          </a>
+                        </div>
+
+                        <p role="status">{{ coordinateMessage() }}</p>
+                      } @else {
+                        <p>Location unavailable for this submission.</p>
+                      }
+                    </section>
+                  }
+
+                  @if (item.stages?.length) {
+                    <section aria-label="Submitted stage hints">
+                      <h4>Stage hints</h4>
+                      <ol>
+                        @for (stage of item.stages; track stage.stepNumber) {
+                          <li class="creator-stage-review">
+  <strong>Stage {{ stage.stepNumber }}:</strong>
+  <p>{{ stage.textHint || 'Text hint not provided' }}</p>
+
+  @if (live) {
+    @if (stage.photoMediaId; as mediaId) {
+      <div class="creator-picture-panel">
+        <h5>Creator picture evidence</h5>
+
+        @let picture = creatorPictures()[stage.stepNumber + ':' + mediaId];
+
+        @if (picture?.status === 'loading') {
+          <wh-loading-state message="Loading private creator picture..." />
+        } @else if (picture?.status === 'ready' && picture?.url) {
+          <img
+            class="creator-picture-image"
+            [src]="picture!.url"
+            [alt]="'Creator picture for stage ' + stage.stepNumber"
+            referrerpolicy="no-referrer"
+            (error)="creatorPictureFailed(stage.stepNumber, mediaId, picture!.url!)"
+          />
+          <p class="creator-picture-caption">
+            Private creator evidence - Admin review only
+          </p>
+          <button
+            whButton
+            type="button"
+            variant="outline"
+            (click)="loadCreatorPicture(item, stage.stepNumber, mediaId)">
+            Refresh picture
+          </button>
+        } @else {
+          <p role="status">Creator picture preview is unavailable.</p>
+          <button
+            whButton
+            type="button"
+            variant="outline"
+            (click)="loadCreatorPicture(item, stage.stepNumber, mediaId)">
+            Retry picture
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="creator-picture-caption">
+        No creator picture reference provided.
+      </p>
+    }
+  }
+</li>
+                        }
+                      </ol>
+                    </section>
+                  }
                   @if (demoPreview) {
                   <div class="decision-actions">
                     <button whButton variant="outline" aria-controls="creation-decision-preview"
@@ -154,6 +257,40 @@
                     }
                   </section>
                   }
+                  @if (live) {
+                    @if (!decision()) {
+                      <div class="decision-actions">
+                        <button whButton type="button" (click)="openDecision('approve', $event, detailsHeading)">Approve creation</button>
+                        <button whButton type="button" variant="outline" (click)="openDecision('reject', $event, detailsHeading)">Reject creation</button>
+                      </div>
+                    } @else if (decision() === 'approve') {
+                      <section class="decision-fields" aria-labelledby="live-creation-decision-title">
+                        <h4 id="live-creation-decision-title">Approve game creation?</h4>
+                        <p>Publishing this game also queues the creator’s 100 Coins reward through the backend.</p>
+                        <div class="decision-actions">
+                          <button whButton type="button" [disabled]="acting()" (click)="applyCreationDecision(item)">Confirm approval</button>
+                          <button whButton type="button" variant="outline" [disabled]="acting()" (click)="cancelDecision()">Cancel</button>
+                        </div>
+                      </section>
+                    } @else {
+                      <form class="decision-fields" (submit)="$event.preventDefault(); applyCreationDecision(item)">
+                        <h4>Reject game creation</h4>
+                        <label for="live-creation-reason">Rejection reason (required)</label>
+                        <textarea id="live-creation-reason" rows="4" required
+                          [value]="reason()"
+                          [attr.aria-invalid]="reasonChecked() && reasonError() ? 'true' : null"
+                          (input)="reason.set($any($event.target).value); reasonChecked.set(false)"></textarea>
+                        <p>{{ reasonLength() }} / {{ reasonLimit }} characters</p>
+                        @if (reasonChecked() && reasonError()) {
+                          <p role="alert">{{ reasonError() }}</p>
+                        }
+                        <div class="decision-actions">
+                          <button whButton type="submit" [disabled]="acting()">Confirm rejection</button>
+                          <button whButton type="button" variant="outline" [disabled]="acting()" (click)="cancelDecision()">Cancel</button>
+                        </div>
+                      </form>
+                    }
+                  }
                   <button whButton type="button" variant="outline" (click)="closeDetails()">Close details</button>
                 </div>
               } @else {
@@ -166,3 +303,5 @@
     </wh-card>
   </section>
 </wh-games-management-foundation>
+
+</div>

@@ -1,7 +1,11 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, HostListener, inject, input, signal, computed } from '@angular/core';
 import { UiCard } from '../../../shared/ui/card';
 import { UiEmptyState } from '../../../shared/ui/states';
 import { UiStatusBadge } from '../../../shared/ui/status-badge';
+import { GameStageProofReview } from './game-stage-proof-review';
+import { GameCompletionReview } from './game-completion-review';
+import { GameLeaderboard } from './game-leaderboard';
+import { GameInventory } from './game-inventory';
 
 @Component({
   selector: 'wh-games-contract-section',
@@ -33,7 +37,7 @@ export class GamesContractSection {
 @Component({
   selector: 'wh-games-management-foundation',
   standalone: true,
-  imports: [GamesContractSection, UiStatusBadge],
+  imports: [GamesContractSection, GameStageProofReview, GameCompletionReview, GameLeaderboard, GameInventory, UiStatusBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './games-management-foundation.html',
   styleUrl: './games-management-foundation.scss',
@@ -71,19 +75,87 @@ export class GamesManagementFoundation {
     },
   ] as const;
 
+  private readonly selectedFragment = signal(
+    this.document.location.hash.slice(1)
+  );
+
+  protected readonly activeSection = computed(() => {
+    const selected = this.selectedFragment();
+    const creation = this.creationSection();
+
+    if (creation && selected === creation.id) {
+      return selected;
+    }
+
+    if (this.sections.some(section => section.id === selected)) {
+      return selected;
+    }
+
+    return creation?.id ?? this.sections[0].id;
+  });
+
+  protected readonly activeHeading = computed(() => {
+    const active = this.activeSection();
+    const creation = this.creationSection();
+
+    if (creation?.id === active) {
+      return creation.heading;
+    }
+
+    return this.sections.find(section => section.id === active)?.heading
+      ?? 'Games Management';
+  });
+
   protected sectionLink(headingId: string): string {
     const { pathname, search } = this.document.location;
     return `${pathname}${search}#${headingId}`;
   }
 
-  protected jumpToSection(event: MouseEvent, headingId: string): void {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  @HostListener('window:popstate')
+  @HostListener('window:hashchange')
+  protected syncNavigation(): void {
+    this.selectedFragment.set(
+      this.document.location.hash.slice(1)
+    );
+  }
 
-    const heading = this.document.getElementById(headingId);
-    if (!heading) return;
+  protected jumpToSection(
+    event: MouseEvent,
+    headingId: string
+  ): void {
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
 
     event.preventDefault();
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView({ block: 'start' });
+
+    if (this.activeSection() !== headingId) {
+      this.document.defaultView?.history.pushState(
+        this.document.defaultView.history.state,
+        '',
+        this.sectionLink(headingId)
+      );
+    }
+
+    this.selectedFragment.set(headingId);
+
+    this.document.defaultView?.requestAnimationFrame(() => {
+      const heading = this.document.getElementById(
+        'active-games-section-heading'
+      );
+
+      heading?.focus({ preventScroll: true });
+
+      heading?.scrollIntoView({
+        block: 'start',
+        behavior: 'instant'
+      });
+    });
   }
 }

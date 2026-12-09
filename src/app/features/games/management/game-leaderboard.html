@@ -1,0 +1,162 @@
+<section class="leaderboard">
+
+  <header class="hero">
+    <div class="hero-content">
+      <span class="eyebrow">WAYHUNTER GAME ARENA</span>
+      <h2>Hall of Champions</h2>
+      <p>Explore. Compete. Conquer.</p>
+      <span class="verified-label">Verified game rankings</span>
+    </div>
+
+    <div class="hero-trophy" aria-hidden="true">
+      <svg viewBox="0 0 120 120">
+        <defs>
+          <linearGradient id="championGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff2b5"/>
+            <stop offset="45%" stop-color="#eac45a"/>
+            <stop offset="100%" stop-color="#a66c12"/>
+          </linearGradient>
+        </defs>
+        <path d="M32 22H17V37Q17 55 40 59
+                 M88 22H103V37Q103 55 80 59"
+              fill="none" stroke="#efca69" stroke-width="7"/>
+        <path d="M30 12H90L85 45Q82 67 66 75
+                 V92H83V101H37V92H54V75
+                 Q38 67 35 45Z"
+              fill="url(#championGold)"/>
+        <path d="M60 25L65 37L78 38L68 46
+                 L71 59L60 52L49 59L52 46
+                 L42 38L55 37Z"
+              fill="#fff1bd"/>
+      </svg>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div>
+      <h3>Live Player Rankings</h3>
+      @if (loadedAt(); as time) {
+        <small>Last refreshed: {{ time }}</small>
+      }
+    </div>
+
+    <button type="button"
+            class="refresh-button"
+            [disabled]="loading()"
+            (click)="load()">
+      {{ loading() ? 'Refreshing...' : 'Refresh Rankings' }}
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="state-panel" role="status">
+      <div class="spinner"></div>
+      <h3>Loading verified rankings</h3>
+      <p>Retrieving actual game results.</p>
+    </div>
+  } @else if (error()) {
+    <div class="state-panel error-panel" role="alert">
+      <h3>Leaderboard unavailable</h3>
+      <p>{{ error() }}</p>
+      <button type="button" class="refresh-button" (click)="load()">
+        Try Again
+      </button>
+    </div>
+  } @else if (rows().length === 0) {
+    <div class="state-panel">
+      <h3>No verified champions yet</h3>
+      <p>Approved game winners will appear here.</p>
+    </div>
+  } @else {
+
+    <div class="metrics">
+      <article class="metric">
+        <span>Ranked Players Shown</span>
+        <strong>{{ rows().length }}</strong>
+      </article>
+
+      <article class="metric">
+        <span>Verified Wins Shown</span>
+        <strong>{{ totalWins() }}</strong>
+      </article>
+
+      <article class="metric">
+        <span>Leading Score</span>
+        <strong>{{ rows()[0].score }}</strong>
+      </article>
+    </div>
+
+    <div class="podium">
+      @for (player of podium(); track player.userId) {
+        <article class="champion-card"
+                 [class.gold]="player.position === 1"
+                 [class.silver]="player.position === 2"
+                 [class.bronze]="player.position === 3">
+
+          <span class="medal">{{ medal(player.position) }}</span>
+          <div class="rank-ring">#{{ player.position }}</div>
+
+          <h3>{{ player.displayName }}</h3>
+
+          <div class="wins">
+            {{ player.score }}
+            {{ player.score === 1 ? 'Verified Win' : 'Verified Wins' }}
+          </div>
+
+          <span class="champion-caption">Admin-approved results</span>
+        </article>
+      }
+    </div>
+
+    <section class="ranking-panel">
+      <div class="ranking-header">
+        <div>
+          <h3>All Rankings</h3>
+          <p>Top 50 verified players</p>
+        </div>
+
+        <input type="search"
+               aria-label="Search ranked players"
+               placeholder="Search player or rank..."
+               [value]="search()"
+               (input)="updateSearch($event)" />
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Player</th>
+              <th scope="col">Verified Wins</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (player of filteredRows(); track player.userId) {
+              <tr>
+                <td>
+                  <span class="table-rank"
+                        [class.first-rank]="player.position === 1">
+                    #{{ player.position }}
+                  </span>
+                </td>
+                <td class="player-name">{{ player.displayName }}</td>
+                <td>{{ player.score }}</td>
+                <td><span class="verified">Verified</span></td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="no-results">
+                  No matching players.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+</section>

@@ -44,17 +44,29 @@ export class GamesPage {
     const session = this.auth?.session();
     return session?.permissions.includes('games.creation-queue.read') ? session.userId : null;
   });
+  private creatorPictureRevision = 0;
+
+  protected readonly creatorPictures = signal<
+    Record<string, {
+      status: 'loading' | 'ready' | 'error';
+      url?: string;
+    }>
+  >({});
+
   protected readonly search = signal('');
   private appliedSearch = '';
   private loadRevision = 0;
   protected readonly page = signal(0);
   protected readonly pageSize = 20;
+  private permissionRefreshAttempted = false;
   private readonly selectedId = signal<string | null>(null);
   private detailsTrigger?: HTMLButtonElement;
   private decisionTrigger?: HTMLButtonElement;
   protected readonly decision = signal<'approve' | 'reject' | null>(null);
   protected readonly reason = signal('');
   protected readonly reasonChecked = signal(false);
+  protected readonly acting = signal(false);
+  protected readonly actionMessage = signal('');
   protected readonly reasonLimit = 1000;
   // Match .NET string.Trim() whitespace and UTF-16 length.
   protected readonly reasonLength = computed(() =>
@@ -70,7 +82,6 @@ export class GamesPage {
   protected readonly filtered = computed(() => {
     const state = this.state();
     if (state.kind !== 'ready') return [];
-    if (this.live) return state.items;
     const query = this.search().trim().toLowerCase();
     return state.items.filter(item =>
       [item.gameTitle, item.creatorNameSnapshot, item.creatorUserId].some(value =>
@@ -87,10 +98,17 @@ export class GamesPage {
     effect(() => {
       const actor = this.queueActor();
       untracked(() => {
+        this.clearCreatorPictures();
         this.selectedId.set(null);
         if (actor) {
           this.changePage(0);
         } else {
+          const session = this.auth?.session();
+          if (session && !this.permissionRefreshAttempted) {
+            this.permissionRefreshAttempted = true;
+            void this.auth?.verify();
+            return;
+          }
           this.loadRevision++;
           this.state.set({ kind: 'error', retry: false, message: 'Your session does not have access to game submissions.' });
         }
@@ -102,6 +120,7 @@ export class GamesPage {
   }
 
   protected load(): void {
+    this.clearCreatorPictures();
     if (!this.demoPreview && !this.live) return;
     const revision = ++this.loadRevision;
     this.state.set({ kind: 'loading' });
@@ -110,7 +129,7 @@ export class GamesPage {
         const result = this.demoPreview
           ? { items: await this.source(), hasNext: false }
           : await firstValueFrom(this.injector.get(AdminGamesQueueApiService)
-            .listBrowser(this.page() + 1, this.pageSize, this.appliedSearch));
+              .listBrowser(this.page() + 1, this.pageSize, this.appliedSearch));
         if (revision === this.loadRevision) this.state.set({ kind: 'ready', ...result });
       } catch (error) {
         if (revision !== this.loadRevision) return;
@@ -130,6 +149,8 @@ export class GamesPage {
   }
 
   protected updateSearch(value: string): void {
+    this.clearCreatorPictures();
+    if (this.live) this.selectedId.set(null);
     this.search.set(value);
     if (this.live) return;
     if (!this.selected()) {
@@ -153,12 +174,164 @@ export class GamesPage {
 
   protected showDetails(item: GameAdminQueueItemDto, trigger: HTMLButtonElement, heading: HTMLElement): void {
     this.resetDecision();
+    this.clearCreatorPictures();
     this.selectedId.set(item.gameId);
+    this.coordinateMessage.set('');
+
+    if (this.live) {
+      for (const stage of item.stages ?? []) {
+        if (stage.photoMediaId) {
+          void this.loadCreatorPicture(
+            item, stage.stepNumber, stage.photoMediaId,
+          );
+        }
+      }
+    }
     this.detailsTrigger = trigger;
     heading.focus();
   }
 
+  private clearCreatorPictures(): void {
+    this.creatorPictureRevision++;
+    this.creatorPictures.set({});
+  }
+
+  protected async loadCreatorPicture(
+    item: GameAdminQueueItemDto,
+    stepNumber: number,
+    mediaId: string,
+  ): Promise<void> {
+    const actor = this.queueActor();
+
+    if (!this.live || !actor ||
+        this.selected()?.gameId !== item.gameId) return;
+
+    const revision = this.creatorPictureRevision;
+    const key = `${stepNumber}:${mediaId}`;
+
+    this.creatorPictures.update(current => ({
+      ...current,
+      [key]: { status: 'loading' },
+    }));
+
+    const isCurrent = () =>
+      revision === this.creatorPictureRevision &&
+      this.queueActor() === actor &&
+      this.selected()?.gameId === item.gameId;
+
+    try {
+      const result = await firstValueFrom(
+        this.injector.get(AdminGamesQueueApiService)
+          .getCreatorPictureMediaBrowser(
+            item.gameId, stepNumber, mediaId,
+          ),
+      );
+
+      if (!isCurrent()) return;
+
+      const url = new URL(result.url);
+
+      if (url.protocol !== 'https:' ||
+          url.hostname !== 'api.cloudinary.com' ||
+          !url.pathname.endsWith('/image/download') ||
+          Date.parse(result.expiresAtUtc) <= Date.now() ||
+          !Number.isFinite(Date.parse(result.expiresAtUtc))) {
+        throw new Error('Invalid private picture URL.');
+      }
+
+      this.creatorPictures.update(current => ({
+        ...current,
+        [key]: {
+          status: 'ready',
+          url: result.url,
+        },
+      }));
+    } catch {
+      if (!isCurrent()) return;
+
+      this.creatorPictures.update(current => ({
+        ...current,
+        [key]: { status: 'error' },
+      }));
+    }
+  }
+
+  protected creatorPictureFailed(
+    stepNumber: number,
+    mediaId: string,
+    failedUrl: string,
+  ): void {
+    const key = `${stepNumber}:${mediaId}`;
+
+    if (this.creatorPictures()[key]?.url !== failedUrl) return;
+
+    this.creatorPictures.update(current => ({
+      ...current,
+      [key]: { status: 'error' },
+    }));
+  }
+
+  protected coordinates(item: GameAdminQueueItemDto): { latitude: number; longitude: number } | null {
+    const latitude = item.latitude;
+    const longitude = item.longitude;
+
+    if (
+      typeof latitude !== 'number' ||
+      typeof longitude !== 'number' ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      Math.abs(latitude) > 90 ||
+      Math.abs(longitude) > 180
+    ) {
+      return null;
+    }
+
+    return { latitude, longitude };
+  }
+
+  protected readonly coordinateMessage = signal('');
+
+  protected async copyCoordinates(item: GameAdminQueueItemDto): Promise<void> {
+    const location = this.coordinates(item);
+    const actor = this.queueActor();
+
+    if (!this.live || !actor ||
+        this.selected()?.gameId !== item.gameId || !location) return;
+
+    this.coordinateMessage.set('');
+
+    const isCurrent = () =>
+      this.queueActor() === actor &&
+      this.selected()?.gameId === item.gameId;
+
+    try {
+      await navigator.clipboard.writeText(
+        `${location.latitude}, ${location.longitude}`
+      );
+
+      if (isCurrent()) {
+        this.coordinateMessage.set('Coordinates copied successfully.');
+      }
+    } catch {
+      if (isCurrent()) {
+        this.coordinateMessage.set(
+          'Copy unavailable. Select and copy the coordinates manually.'
+        );
+      }
+    }
+  }
+
+  protected mapLocationUrl(item: GameAdminQueueItemDto): string {
+    const location = this.coordinates(item);
+
+    if (!this.live || !this.queueActor() || !location) return '';
+
+    return 'https://www.google.com/maps/search/?api=1&query=' +
+      encodeURIComponent(`${location.latitude},${location.longitude}`);
+  }
+
   protected closeDetails(): void {
+    this.clearCreatorPictures();
     this.resetDecision();
     this.selectedId.set(null);
     this.detailsTrigger?.focus();
@@ -191,6 +364,36 @@ export class GamesPage {
     event.preventDefault();
     this.reasonChecked.set(true);
     if (this.reasonError()) field.focus();
+  }
+
+  protected async applyCreationDecision(item: GameAdminQueueItemDto): Promise<void> {
+    const decision = this.decision();
+    const actor = this.auth?.session()?.userId;
+    if (!this.live || !decision || !actor || this.acting()) return;
+    if (decision === 'reject' && this.reasonError()) {
+      this.reasonChecked.set(true);
+      return;
+    }
+    this.acting.set(true);
+    this.actionMessage.set('');
+    try {
+      await firstValueFrom(this.injector.get(AdminGamesQueueApiService)
+        .decideCreationBrowser(item.gameId, decision, this.reason().trim()));
+      this.actionMessage.set(decision === 'approve'
+        ? 'Game approved. The backend will credit 100 Coins once.'
+        : 'Game rejected. No Coins will be awarded.');
+      this.selectedId.set(null);
+      this.resetDecision();
+      this.load();
+    } catch (error) {
+      const denied = error instanceof AdminReadBlockedError ||
+        (error instanceof ApiError && [401, 403].includes(error.status));
+      this.actionMessage.set(denied
+        ? 'Your Admin session does not have permission to decide this game.'
+        : 'The Admin decision could not be saved. Refresh and check its status.');
+    } finally {
+      this.acting.set(false);
+    }
   }
 
   private resetDecision(): void {
